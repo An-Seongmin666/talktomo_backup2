@@ -1,0 +1,1084 @@
+       /* --- Base & General --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f8f9fa;
+            color: #212529;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            text-align: center;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background-color: #ec4899;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #d83785;
+        }
+
+        .btn-secondary {
+            background-color: #f3f4f6;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e5e7eb;
+        }
+
+        .card {
+            background-color: #fff;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 2rem;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* --- Layout --- */
+        .main-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 2rem;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 2fr 1fr;
+            }
+        }
+
+        .main-content,
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Tutor Page Specific Styles --- */
+        .lesson-request-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+            padding: 1rem;
+        }
+
+        .request-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .student-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .student-info img {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+        }
+
+        .student-info p {
+            margin: 0;
+            font-weight: 600;
+        }
+
+        .request-time {
+            font-size: 0.875rem;
+            color: #6b7280;
+            font-weight: 400;
+        }
+
+        .timestamp {
+            font-size: 0.875rem;
+            color: #9ca3af;
+        }
+
+        .request-message {
+            margin-bottom: 1rem;
+            color: #374151;
+        }
+
+        .request-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+        }
+
+        .btn-reject {
+            background-color: #f3f4f6;
+            color: #374151;
+        }
+
+        .btn-accept {
+            background-color: #10b981;
+            color: white;
+        }
+
+        .lessons-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .lesson-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #f9fafb;
+            padding: 1rem;
+            border-radius: 0.5rem;
+        }
+
+        .btn-classroom {
+            padding: 0.5rem 1.5rem;
+            border-radius: 1.5rem;
+            font-weight: 700;
+        }
+
+        .btn-enter {
+            background-color: #ec4899;
+            color: white;
+        }
+
+        .btn-waiting {
+            background-color: #e5e7eb;
+            color: #6b7280;
+            cursor: not-allowed;
+        }
+
+        .income-amount {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #ec4899;
+            margin-bottom: 1.5rem;
+        }
+
+        #manage-schedule-btn {
+            font-size: 0.875rem;
+            padding: 0.5rem 1rem;
+        }
+
+        /* --- Dashboard Calendar --- */
+        #schedule .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #schedule .controls button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            color: #6b7280;
+        }
+
+        #schedule .calendar-header {
+            font-size: 1.2rem;
+            font-weight: 700;
+            width: 150px;
+            text-align: center;
+        }
+
+        #schedule .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            border-left: 1px solid #e5e7eb;
+        }
+
+        #schedule .calendar-day-name {
+            text-align: center;
+            padding: 0.75rem 0;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #6b7280;
+            border-top: 1px solid #e5e7eb;
+            border-right: 1px solid #e5e7eb;
+            background-color: #f9fafb;
+        }
+
+        #schedule .calendar-day {
+            border-right: 1px solid #e5e7eb;
+            border-bottom: 1px solid #e5e7eb;
+            min-height: 120px;
+            padding: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow: hidden;
+        }
+
+        #schedule .calendar-day:not(.other-month) {
+            cursor: pointer;
+        }
+
+        #schedule .calendar-day:not(.other-month):hover {
+            background-color: #fce7f3;
+        }
+
+        #schedule .calendar-day.other-month {
+            background-color: #f9fafb;
+            color: #9ca3af;
+            cursor: default;
+        }
+
+        #schedule .calendar-day .date {
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+        }
+
+        #schedule .calendar-day.today .date {
+            color: #fff;
+            background-color: #ec4899;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #schedule .events-wrapper {
+            overflow: hidden;
+        }
+
+        #schedule .event-bar {
+            height: 20px;
+            font-size: 0.8rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 2px;
+            font-weight: 500;
+        }
+
+        #schedule .more-indicator {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+
+        /* --- Other Modals & Popups --- */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background-color: #fff;
+            padding: 1.5rem 2rem;
+            border-radius: 0.75rem;
+            width: 90%;
+            max-width: 500px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e5e7eb;
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        #modal-date {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 2rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        #schedule-list ul {
+            list-style-type: none;
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        #schedule-list li {
+            background-color: #f9fafb;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            border-left: 4px solid #ec4899;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            margin-bottom: 0.5rem;
+        }
+
+        #schedule-list li.selected {
+            background-color: #fce7f3;
+            border-left-color: #be185d;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #9ca3af;
+            cursor: pointer;
+            font-size: 1rem;
+            z-index: 2;
+        }
+
+        .modal-actions {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        #add-schedule-form {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        #confirm-modal-content {
+            max-width: 350px;
+        }
+
+        #confirm-msg {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+        }
+
+        #confirm-actions {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        #memo-container {
+            margin-top: 1rem;
+        }
+
+        #memo-input-area label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        #memo-input-area textarea {
+            width: 100%;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        #save-memo-btn {
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+
+        #memo-display-area {
+            padding: 0.75rem;
+            background-color: #f9fafb;
+            border-radius: 0.5rem;
+            border: 1px solid #e5e7eb;
+        }
+
+        #saved-memo-text {
+            white-space: pre-wrap;
+            word-break: break-word;
+            min-height: 80px;
+        }
+
+        #memo-display-actions {
+            margin-top: 0.75rem;
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+        }
+
+        /* --- 스케줄 관리 모달 스타일 --- */
+        .availability-modal-content {
+            background-color: #fff;
+            border-radius: 8px;
+            width: auto;
+            max-width: 600px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            transition: max-width 0.4s ease-in-out;
+        }
+
+        .availability-modal-content.wide {
+            max-width: 90vw;
+        }
+
+        .availability-modal-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .availability-modal-header h3 {
+            font-size: 1.25rem;
+        }
+
+        .availability-modal-body {
+            padding: 1.5rem;
+            overflow-y: auto;
+            overflow-x: auto;
+            display: grid;
+            grid-template-columns: auto;
+            gap: 1.5rem;
+            transition: grid-template-columns 0.4s ease-in-out;
+        }
+
+        .availability-modal-content.wide .availability-modal-body {
+            grid-template-columns: min-content 1fr;
+        }
+
+        /* 월별 캘린더 */
+        .availability-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .availability-controls h4 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            text-align: center;
+            flex-grow: 1;
+        }
+
+        .availability-controls button {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: #6b7280;
+        }
+
+        #availability-calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 80px);
+            border-top: 1px solid #e5e7eb;
+            border-left: 1px solid #e5e7eb;
+        }
+
+        #availability-calendar-grid .calendar-day-name {
+            text-align: center;
+            padding: 0.5rem 0;
+            font-weight: 600;
+            font-size: 0.8rem;
+            background-color: #f9fafb;
+            border-right: 1px solid #e5e7eb;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        #availability-calendar-grid .calendar-day {
+            border-right: 1px solid #e5e7eb;
+            border-bottom: 1px solid #e5e7eb;
+            min-height: 80px;
+            padding: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            position: relative;
+        }
+
+        #availability-calendar-grid .calendar-day.other-month {
+            background-color: #f9fafb;
+            color: #9ca3af;
+            cursor: default;
+        }
+
+        #availability-calendar-grid .calendar-day .date-num {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        #availability-calendar-grid .calendar-day:not(.other-month):not(.past-day):hover {
+            background-color: #fbcfe8;
+        }
+
+        #availability-calendar-grid .calendar-day.selected {
+            background-color: #ec4899 !important;
+            color: white;
+        }
+
+        #availability-calendar-grid .calendar-day.selected .date-num {
+            color: white;
+        }
+
+        #availability-calendar-grid .calendar-day.past-day {
+            background-color: #f8fafc;
+            color: #cbd5e1;
+            cursor: not-allowed;
+            position: relative;
+        }
+
+        #availability-calendar-grid .calendar-day.past-day::after {
+            content: '×';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            color: #e2e8f0;
+            line-height: 1;
+        }
+
+        #availability-calendar-grid .calendar-day.today .date-num {
+            background-color: #ec4899;
+            color: #fff;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 오른쪽 주별 타임라인 */
+        #availability-details-wrapper {
+            display: flex;
+            flex-direction: column;
+        }
+
+        #availability-weekly-grid {
+            display: grid;
+            grid-template-columns: 50px repeat(7, minmax(90px, 1fr));
+            border-top: 1px solid #e5e7eb;
+            position: relative;
+        }
+
+        #availability-weekly-grid .grid-header {
+            display: contents;
+        }
+
+        #availability-weekly-grid .grid-header .corner {
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        #availability-weekly-grid .day-header {
+            text-align: center;
+            padding: 0.5rem 0;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border-bottom: 1px solid #e5e7eb;
+            border-left: 1px solid #e5e7eb;
+            line-height: 1.3;
+        }
+
+        #availability-weekly-grid .header-date {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 400;
+            color: #6b7280;
+        }
+
+        #availability-weekly-grid .time-labels,
+        #availability-weekly-grid .day-column {
+            display: grid;
+            grid-template-rows: repeat(14, 40px);
+        }
+
+        #availability-weekly-grid .time-labels {
+            font-size: 0.8rem;
+            color: #6b7280;
+            text-align: right;
+            padding-right: 10px;
+        }
+
+        #availability-weekly-grid .time-label {
+            height: 40px;
+            border-bottom: 1px solid #e5e7eb;
+            position: relative;
+        }
+
+        #availability-weekly-grid .time-label span {
+            position: relative;
+            top: -0.6em;
+            background-color: #fff;
+            padding: 0 2px;
+        }
+
+        #availability-weekly-grid .day-column {
+            border-left: 1px solid #e5e7eb;
+            position: relative;
+        }
+
+        #availability-weekly-grid .time-slot {
+            height: 40px;
+            border-bottom: 1px dashed #e5e7eb;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        /* 시간 슬롯 상태별 스타일 */
+        .time-slot.unavailable {
+            background-color: #f8fafc;
+        }
+
+        .time-slot.unavailable:hover {
+            background-color: #f1f5f9;
+        }
+
+        .time-slot.available {
+            background-color: #f0fdf4;
+        }
+
+        .time-slot.available:hover {
+            background-color: #dcfce7;
+        }
+
+        .time-slot.pending {
+            background-color: #fef9c3;
+            color: #a16207;
+            font-weight: 500;
+            cursor: not-allowed;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+        }
+
+        .time-slot.booked {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            font-weight: 500;
+            cursor: not-allowed;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+        }
+
+        #confirm-availability-btn {
+            width: 100%;
+            margin-top: 1.5rem;
+        }
+        /* --- 대시보드 메인 캘린더 --- */
+        #schedule .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            border-left: 1px solid #e5e7eb;
+        }
+
+        #schedule .calendar-day-name {
+            text-align: center;
+            padding: 0.75rem 0;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #6b7280;
+            border-top: 1px solid #e5e7eb;
+            border-right: 1px solid #e5e7eb;
+            background-color: #f9fafb;
+        }
+
+        #schedule .calendar-day {
+            border-right: 1px solid #e5e7eb;
+            border-bottom: 1px solid #e5e7eb;
+            min-height: 120px;
+            padding: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow: hidden;
+            transition: background-color 0.2s;
+        }
+
+        #schedule .calendar-day:not(.other-month):hover {
+            background-color: #fce7f3;
+        }
+
+        #schedule .calendar-day.other-month {
+            background-color: #f9fafb;
+            color: #9ca3af;
+        }
+
+        #schedule .calendar-day .date {
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+        }
+
+        #schedule .calendar-day.today .date {
+            color: #fff;
+            background-color: #ec4899;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #schedule .events-wrapper {
+            overflow: hidden;
+        }
+
+        #schedule .event-bar {
+            height: 20px;
+            font-size: 0.8rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 2px;
+            font-weight: 500;
+        }
+
+        #schedule .more-indicator {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+
+        /* -- 최근 수강한 수업 목록 스타일 시작 -- */
+        .lesson-history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .empty-history {
+            text-align: center;
+            color: #6c757d;
+            padding: 1rem 0;
+        }
+
+        .lesson-history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .lesson-history-item:last-child {
+            border-bottom: none;
+        }
+
+        .lesson-info .lesson-tutor {
+            font-weight: 600;
+            color: #343a40;
+        }
+
+        .lesson-info .lesson-date {
+            font-size: 0.875rem;
+            color: #6c757d;
+        }
+
+        .lesson-actions .btn-sm {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.8rem;
+            white-space: nowrap; /* 버튼 텍스트가 줄바꿈되지 않도록 설정 */
+        }
+
+        .lesson-actions .days-left {
+            font-weight: normal;
+            /* 버튼 색상에 따라 잘 보이도록 수정 */
+        }
+
+        .btn-primary .days-left {
+            color: rgba(255, 255, 255, 0.8);
+        }
+        .btn-secondary .days-left {
+            color: #495057;
+        }
+
+        .lesson-actions .text-muted {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+        /* -- 최근 수강한 수업 목록 스타일 끝 -- */
+
+        /* [추가] 스케줄 상태별 스타일 */
+        .event-bar.completed {
+            background-color: #d1d5db; /* 회색 배경 */
+            color: #4b5563;
+            border: 1px solid #9ca3af;
+        }
+
+        .event-bar.pending {
+            background-color: #ffffff; /* 흰색 배경 */
+            color: #6b7280;
+            border: 2px dotted #9ca3af; /* 회색 점선 테두리 */
+        }
+
+        /* [추가] 모달 내 스케줄 리스트 아이템 스타일 */
+        #schedule-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* [추가] 상태 표시 배지 기본 스타일 */
+        .schedule-status {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            flex-shrink: 0; /* 글자가 길어져도 줄어들지 않도록 설정 */
+            margin-left: 10px;
+        }
+
+        /* [추가] 상태별 배지 스타일 */
+        .status-approved {
+            background-color: #fce7f3; /* 기존 이벤트 바와 유사한 색상 */
+            color: #be185d;
+        }
+
+        .status-completed {
+            background-color: #e5e7eb; /* 회색 */
+            color: #4b5563;
+        }
+
+        .status-pending {
+            background-color: #ffffff;
+            color: #6b7280;
+            border: 2px dotted #9ca3af; /* 회색 점선 */
+        }
+
+        /* [추가] 블랙리스트 태그 스타일 */
+        .blacklist-tag {
+            background-color: #1f2937;
+            color: #f9fafb;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        /* [수정] 학생 이름 링크의 밑줄 제거 및 색상 유지 */
+        .student-name-link {
+            cursor: pointer;
+            text-decoration: none; /* 밑줄 제거 */
+            color: inherit; /* 부모 요소의 색상을 상속받도록 설정 */
+        }
+
+        /* [기존 스타일에서 text-decoration 관련 속성 제거됨] */
+        .student-name-link:hover {
+            color: #ec4899;
+        }
+
+        /* [추가] 학생 정보 영역 전체를 클릭 가능하도록 커서 변경 */
+        .student-info {
+            cursor: pointer;
+        }
+
+        /* [추가] 학생 정보 모달 스타일 */
+        .student-profile-modal-content {
+            background-color: #fff;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            width: 90%;
+            max-width: 550px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .student-profile-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        /* [추가] 모달 헤더 서브타이틀 스타일 */
+        .modal-student-subtitle {
+            font-size: 0.875rem; /* 14px */
+            font-weight: 500;
+            color: #9ca3af; /* 옅은 회색 */
+            margin-top: 4px;
+        }
+
+        .student-profile-modal-header h2 { font-size: 1.5rem; font-weight: 700; }
+        .student-profile-modal-header .close-btn { font-size: 2rem; cursor: pointer; background: none; border: none; }
+        .student-profile-modal-body { flex-grow: 1; overflow-y: auto; }
+        .student-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+        .info-card { background-color: #f9fafb; padding: 1.25rem; border-radius: 8px; text-align: center; }
+        .info-card .label { font-size: 0.9rem; color: #6b7280; font-weight: 600; margin-bottom: 0.5rem; }
+        .info-card .value { font-size: 1.75rem; font-weight: 700; color: #111827; }
+        .info-card .value .fa-star { color: #f59e0b; }
+
+        /* [추가] 블랙리스트 토글 버튼 스타일 */
+        .info-card.blacklist-toggle {
+            padding: 0; /* 내부 여백 제거 */
+        }
+        .blacklist-toggle-btn {
+            width: 100%;
+            height: 100%;
+            border: 2px solid #e5e7eb;
+            background-color: #f9fafb;
+            color: #374151;
+            font-size: 0.875rem; /* 폰트 크기 축소 */
+            font-weight: 700;
+            padding: 0.5rem 1rem; /* 내부 여백 축소 */
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+        .blacklist-toggle-btn.active {
+            background-color: #1f2937;
+            color: #ffffff;
+            border-color: #111827;
+        }
+        .blacklist-toggle-btn .icon {
+            margin-right: 0.4rem;
+        }
+
+        /* [추가] 최근 수업 목록 스타일 */
+        .recent-lessons-section h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; border-top: 1px solid #e5e7eb; padding-top: 1.5rem; }
+        .recent-lessons-list { list-style: none; padding: 0; }
+        .recent-lessons-list li { background-color: #f9fafb; padding: 0.75rem 1.25rem; border-radius: 6px; margin-bottom: 0.5rem; font-size: 0.9rem; color: #374151; }
+
+        /* [추가] 수업 취소 버튼 스타일 */
+        .btn-cancel-lesson {
+            background-color: #f1f5f9;
+            color: #64748b;
+            border: 1px solid #e2e8f0;
+            padding: 4px 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-cancel-lesson:hover {
+            background-color: #ef4444;
+            color: #fff;
+            border-color: #ef4444;
+        }
+        #availability-calendar-grid .calendar-day.day-has-available {
+            background-color: #f0fdf4 !important; /* 연한 초록색 */
+        }
+        #availability-calendar-grid .calendar-day.day-none-available {
+            background-color: #fee2e2 !important; /* 연한 빨간색 */
+        }
+        #availability-calendar-grid .calendar-day.day-has-available:not(.past-day):hover,
+        #availability-calendar-grid .calendar-day.day-none-available:not(.past-day):hover {
+            filter: brightness(95%);
+        }
+        .student-info-grid .info-card.action-card {
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: stretch;
+            height: 100%;
+        }
+
+        .action-card .btn {
+            flex-grow: 1;
+            width: 100%;
+            border-radius: 0;
+            border: none;
+            font-size: 0.875rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .action-card .btn:first-child {
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+        }
+
+        .action-card .btn:last-child {
+            border-bottom-left-radius: 8px;
+            border-bottom-right-radius: 8px;
+        }
+
+        .action-card .btn.blacklist-toggle-btn {
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .modal-body .message-textarea {
+            width: 100%; /* 컨테이너의 전체 너비를 차지하도록 설정 */
+            min-height: 120px; /* 최소 높이 지정 */
+            padding: 0.75rem 1rem; /* 내부 여백 */
+            border: 1px solid #d1d5db; /* 테두리 */
+            border-radius: 6px; /* 모서리 둥글게 */
+            resize: vertical; /* 세로 크기만 조절 가능하도록 설정 */
+            font-family: inherit; /* 부모 요소의 폰트 상속 */
+            font-size: 0.95rem; /* 폰트 크기 */
+            box-sizing: border-box; /* 패딩과 테두리를 너비에 포함하여 줄바꿈 방지 */
+        }
+
+        .modal-body .message-textarea:focus {
+            outline: none;
+            border-color: #ec4899; /* 포커스 시 테두리 색상 변경 */
+            box-shadow: 0 0 0 2px #fce7f3; /* 포커스 시 그림자 효과 */
+        }

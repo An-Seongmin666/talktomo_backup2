@@ -1,0 +1,121 @@
+    .toast-container {
+        position: fixed;
+        top: 80px; /* 헤더 높이(64px) + 여백 */
+        right: 20px;
+        z-index: 1050;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .toast {
+        min-width: 300px;
+        max-width: 350px;
+        background-color: #fff;
+        border-radius: 8px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+        display: flex;
+        align-items: center;
+        padding: 15px;
+        border-left: 5px solid;
+        opacity: 0;
+        transform: translateX(100%);
+        transition: all 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        position: relative;
+    }
+    .toast.show {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    .toast-icon {
+        font-size: 1.5rem;
+        margin-right: 15px;
+    }
+    .toast-content {
+        padding-right: 20px; /* 닫기 버튼과의 여백 */
+    }
+    .toast-content p {
+        margin: 0;
+        font-size: 0.9rem;
+        color: #333;
+        font-weight: 500;
+    }
+    .toast.SUCCESS { border-color: #10b981; } .toast.SUCCESS .toast-icon { color: #10b981; }
+    .toast.WARNING { border-color: #f59e0b; } .toast.WARNING .toast-icon { color: #f59e0b; }
+    .toast.INFO { border-color: #3b82f6; } .toast.INFO .toast-icon { color: #3b82f6; }
+    .toast-close-btn {
+        position: absolute;
+        top: 5px;
+        right: 10px;
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        line-height: 1;
+        color: #adb5bd;
+        cursor: pointer;
+        padding: 0;
+        transition: color 0.2s ease;
+    }
+    .toast-close-btn:hover {
+        color: #495057;
+    }
+    /* 프로필 드롭다운 메뉴 스타일 */
+    .profile-dropdown { position: relative; }
+    .profile-btn { display: flex; align-items: center; gap: 0.5rem; background-color: transparent; border: none; cursor: pointer; padding: 0.5rem; border-radius: 8px; transition: background-color 0.2s; }
+    .profile-btn:hover { background-color: #f3f4f6; }
+    .profile-btn .username { font-weight: 500; color: #1f2937; }
+    .profile-btn .arrow-icon { font-size: 0.75rem; color: #6b7280; transition: transform 0.2s; }
+    .profile-btn.active .arrow-icon { transform: rotate(180deg); }
+    .dropdown-menu { position: absolute; top: calc(100% + 10px); right: 0; background-color: #fff; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); width: 200px; z-index: 100; overflow: hidden; display: none; }
+    .dropdown-menu.show { display: block; }
+    .dropdown-item { display: block; padding: 0.75rem 1rem; color: #374151; font-weight: 500; transition: background-color 0.2s; }
+    .dropdown-item:hover { background-color: #f3f4f6; }
+    .dropdown-divider { height: 1px; background-color: #e5e7eb; margin: 0.5rem 0; }
+    .dropdown-item.logout { color: #ef4444; }
+
+    /* Header */
+    .header {
+        background-color: #fff;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        position: sticky;
+        top: 0;
+        z-index: 50;
+    }
+    .navbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 0;
+    }
+    .logo {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #ec4899;
+    }
+    .nav-links {
+        display: none; /* Hidden on mobile */
+    }
+    .nav-links a {
+        color: #4b5563;
+        margin: 0 0.75rem;
+    }
+    .nav-links a:hover {
+        color: #ec4899;
+    }
+    .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    .btn {
+        padding: 0.5rem 1rem;
+        border-radius: 9999px;
+        font-weight: 500;
+        transition: background-color 0.3s;
+    }
+    .btn-primary {
+        background-color: #ec4899;
+        color: #fff;
+    }
+    .btn-primary:hover {
+        background-color: #db2777;
+    }

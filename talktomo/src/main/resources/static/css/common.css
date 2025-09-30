@@ -1,0 +1,383 @@
+/* =================================================================
+   Common Styles (common.css)
+   모든 페이지에 공통으로 적용되는 스타일 (기본, 헤더, 알람 등)
+   ================================================================= */
+
+/* --- Base & Reset --- */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background-color: #f9fafb; /* 페이지 기본 배경색을 약간 부드럽게 변경 */
+    color: #111827; /* 기본 텍스트 색상 */
+    line-height: 1.6;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+.container {
+    width: 100%;
+    max-width: 1280px; /* 좀 더 넓은 레이아웃 */
+    margin: 0 auto;
+    padding: 0 2rem;
+}
+
+/* --- Unified Header --- */
+.header {
+    background-color: #fff;
+    border-bottom: 1px solid #e5e7eb; /* 그림자 대신 얇은 선으로 변경 */
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    height: 68px;
+    display: flex;
+    align-items: center;
+}
+
+.header > .container {
+    max-width: 1280px;
+    padding: 0 2rem;
+    margin: 0 auto;
+    width: 100%;
+}
+
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+
+.logo {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #ec4899;
+    letter-spacing: -1px;
+}
+
+/* --- Header Links --- */
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 2.5rem;
+    /* ▼▼▼▼▼ [추가] 링크 영역이 줄어드는 것을 방지합니다. ▼▼▼▼▼ */
+    flex-shrink: 0;
+}
+
+.nav-links a {
+    font-weight: 600;
+    color: #4b5563;
+    transition: color 0.2s;
+    font-size: 1rem;
+    position: relative;
+    padding: 4px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nav-links a:after {
+    content: '';
+    position: absolute;
+    width: 0;
+    height: 2px;
+    bottom: 0;
+    left: 50%;
+    background-color: #ec4899;
+    transition: all 0.3s ease-in-out;
+}
+
+.nav-links a:hover {
+    color: #111827;
+}
+
+.nav-links a:hover:after {
+    width: 100%;
+    left: 0;
+}
+
+
+/* --- Header Actions (Right Side) --- */
+.nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+/* ▼▼▼▼▼ [추가] 헤더 액션 내부 요소들의 줄바꿈을 방지하는 규칙 추가 ▼▼▼▼▼ */
+.nav-actions > * {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* 비로그인 헤더 버튼 */
+.guest-header .btn {
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: all 0.3s;
+}
+.guest-header .btn-primary {
+    background-color: #ec4899;
+    color: #fff;
+}
+.guest-header .btn-primary:hover {
+    background-color: #db2777;
+}
+
+/* 로그인 후 아이콘 버튼 */
+.nav-actions .action-icon {
+    font-size: 1.3rem;
+    color: #6b7280;
+    position: relative;
+    transition: color 0.2s;
+}
+.nav-actions .action-icon:hover {
+    color: #ec4899;
+}
+
+.badge {
+    position: absolute;
+    top: -4px;
+    right: -7px;
+    background-color: #ef4444;
+    color: white;
+    font-size: 0.7rem;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 500;
+    border: 1px solid #fff;
+}
+
+/* 프로필 드롭다운 메뉴 */
+.profile-dropdown { position: relative; }
+.profile-btn { display: flex; align-items: center; gap: 0.5rem; background-color: transparent; border: none; cursor: pointer; padding: 0.5rem; border-radius: 8px; transition: background-color 0.2s; }
+.profile-btn:hover, .profile-btn.active { background-color: #f3f4f6; }
+.profile-btn .username {
+    font-weight: 600;
+    color: #1f2937;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100px;
+}
+.profile-btn i.fa-user-circle { font-size: 1.75rem; color: #9ca3af; }
+.profile-btn .arrow-icon { font-size: 0.75rem; color: #6b7280; transition: transform 0.2s; }
+.profile-btn.active .arrow-icon { transform: rotate(180deg); }
+.dropdown-menu { position: absolute; top: calc(100% + 12px); right: 0; background-color: #fff; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); width: 180px; z-index: 100; overflow: hidden; display: none; border: 1px solid #f3f4f6; }
+.dropdown-menu.show { display: block; }
+.dropdown-item { display: block; padding: 0.75rem 1rem; color: #374151; font-weight: 500; transition: background-color 0.2s; font-size: 0.9rem; }
+.dropdown-item:hover { background-color: #f3f4f6; }
+.dropdown-divider { height: 1px; background-color: #e5e7eb; margin: 0.5rem 0; }
+.dropdown-item.logout { color: #ef4444; font-weight: 600; }
+
+.toast-container {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    z-index: 1050;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.toast {
+    min-width: 300px;
+    max-width: 350px;
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    border-left: 5px solid;
+    opacity: 0;
+    transform: translateX(100%);
+    transition: all 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+    position: relative;
+}
+.toast.show {
+    opacity: 1;
+    transform: translateX(0);
+}
+.toast-icon {
+    font-size: 1.5rem;
+    margin-right: 15px;
+}
+.toast-content {
+    padding-right: 20px;
+}
+.toast-content p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #333;
+    font-weight: 500;
+}
+.toast.SUCCESS { border-color: #10b981; } .toast.SUCCESS .toast-icon { color: #10b981; }
+.toast.WARNING { border-color: #f59e0b; } .toast.WARNING .toast-icon { color: #f59e0b; }
+.toast.INFO { border-color: #3b82f6; } .toast.INFO .toast-icon { color: #3b82f6; }
+.toast-close-btn {
+    position: absolute;
+    top: 5px;
+    right: 10px;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: #adb5bd;
+    cursor: pointer;
+    padding: 0;
+    transition: color 0.2s ease;
+}
+.toast-close-btn:hover {
+    color: #495057;
+}
+
+
+/* -- 성공/알림 모달 스타일 시작 -- */
+.success-modal-backdrop {
+    position: fixed; /* 화면 전체를 덮도록 고정 */
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5); /* 반투명 검은 배경 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000; /* 다른 요소들 위에 표시 */
+    opacity: 0; /* 기본적으로 투명 */
+    animation: fadeIn 0.3s forwards; /* 나타날 때 애니메이션 */
+}
+
+.success-modal-content {
+    background-color: #fff;
+    padding: 2.5rem;
+    border-radius: 1rem;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    text-align: center;
+    max-width: 400px;
+    width: 90%;
+    transform: scale(0.9); /* 약간 작게 시작 */
+    animation: zoomIn 0.3s 0.1s forwards; /* 나타날 때 애니메이션 (약간 늦게) */
+}
+
+.success-modal-content .icon {
+    font-size: 3rem;
+    color: #10B981; /* 성공 아이콘 색상 (초록색 계열) */
+    margin-bottom: 1.5rem;
+}
+
+.success-modal-content h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+    color: #1F2937;
+}
+
+.success-modal-content p {
+    color: #4B5563;
+    margin-bottom: 2rem;
+    line-height: 1.6;
+}
+
+.success-modal-content .btn-confirm {
+    display: inline-block;
+    background-color: #10B981;
+    color: #fff;
+    padding: 0.75rem 2rem;
+    border-radius: 0.5rem;
+    border: none;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.success-modal-content .btn-confirm:hover {
+    background-color: #059669;
+}
+
+/* 애니메이션 효과 */
+@keyframes fadeIn {
+    to { opacity: 1; }
+}
+
+@keyframes zoomIn {
+    to { transform: scale(1); }
+}
+/* -- 성공/알림 모달 스타일 끝 -- */
+
+/*
+ |--------------------------------------------------------------------------
+ | ✨ 로고 호버 애니메이션 효과 (동적 이미지 조정에 집중) ✨
+ |--------------------------------------------------------------------------
+ */
+
+/* 1. 로고 링크 (기준틀) 스타일 - 이 부분은 그대로 두세요. */
+.logo {
+    position: relative;
+    display: inline-block; /* 링크가 이미지 크기에 맞춰지도록 */
+    line-height: 0;      /* 이미지 아래 불필요한 공백 제거 */
+}
+
+/* 2. 정적 로고 (PNG) 스타일 - 이 부분은 건드리지 마세요. */
+/* 정적 로고의 크기를 여기서 설정하며, 이 크기가 전체 로고 영역의 기준이 됩니다. */
+.logo .logo-static {
+    max-height: 50px; /* 정적 로고의 높이 (이것이 기준 크기가 됩니다) */
+    width: auto;     /* 비율 유지 */
+    vertical-align: middle;
+    transition: opacity 0.3s ease-in-out; /* 전환 효과는 유지 */
+}
+
+
+/* 3. 동적 로고 (GIF) 스타일 - 이 부분을 주로 조정하게 됩니다. */
+.logo .logo-hover {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+
+    /* ✨ 동적 GIF의 크기 조정:
+       정적 로고의 크기와 다르게 하고 싶을 때 이 값을 조절하세요.
+       예: max-height: 55px; (정적 이미지보다 조금 크게)
+       기본적으로는 정적 로고의 크기를 따라가도록 width: 100%; height: 100%;를 사용해 보세요.
+    */
+    width: 205%;  /* 부모(.logo)의 너비에 맞춤 */
+    height: 205%; /* 부모(.logo)의 높이에 맞춤 */
+    object-fit: contain; /* 이미지 비율을 유지하면서 요소에 맞춤 */
+    /* 또는 특정 크기로 지정할 수 있습니다: */
+
+
+    /* ✨ 동적 GIF의 위치 미세 조정:
+       만약 GIF가 정적 이미지와 정확히 겹쳐지지 않거나 미세하게 위치를 조정하고 싶다면,
+       아래 transform 속성의 주석을 해제하고 픽셀(px) 값을 조정해 보세요.
+       (첫 번째 값: 가로 이동, 두 번째 값: 세로 이동)
+       양수: 오른쪽/아래로 이동, 음수: 왼쪽/위로 이동
+       예: transform: translate(1px, -2px); -> 오른쪽으로 1px, 위쪽으로 2px 이동
+    */
+    transform: translate(-77px, -23.5px) !important;
+
+    /* GIF가 나타나거나 사라질 때의 전환 속도 */
+    transition: opacity 0.3s ease-in-out;
+}
+
+/* 4. 마우스 호버 시 효과 (이 부분은 수정할 필요 없습니다.) */
+.logo:hover .logo-static {
+    opacity: 0; /* 정적 이미지 숨김 */
+}
+
+.logo:hover .logo-hover {
+    opacity: 1; /* GIF 이미지 표시 */
+}

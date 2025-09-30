@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<div th:fragment="tutor_main">
+
+    <main class="container">
+        <h1 class="main-title"><span th:text="|${#authentication.principal.name} (${#authentication.principal.id})|"></span> 튜터님, 안녕하세요.</h1>
+        <div class="dashboard-grid">
+            <div class="main-content">
+                <div class="card">
+                    <h2 class="card-title" th:text="|새로운 수업 요청 (${pendingRequests != null ? #lists.size(pendingRequests) : 0})|"></h2>
+                    <div th:if="${!#lists.isEmpty(pendingRequests)}">
+                        <div th:each="request : ${pendingRequests}" class="lesson-request-card">
+                            <div class="request-header">
+                                <div class="student-info" th:data-studentid="${request.student.userId}">
+                                    <img th:src="@{/images/talktomoprofile.png}" width="50" height="50" alt="Student Profile Picture">
+                                    <div>
+                                        <p class="student-name-display" th:data-name-for="${request.student.userId}">
+                                            <span class="student-name-link" th:text="|${request.student.name} (${request.student.userId})|"></span>
+                                            <span th:if="${blacklistedStudentIds != null and #sets.contains(blacklistedStudentIds, request.student.userId)}" class="blacklist-tag">블랙리스트</span>
+                                        </p>
+                                        <p class="request-time" th:text="|요청 시간: ${#temporals.format(request.scheduleSlot.lessonTime, 'M월 d일 HH:mm')}|"></p>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="request-message" th:text="${request.fromStudentMessage}"></p>
+                            <div class="request-actions">
+                                <button class="btn btn-reject" th:data-slot-id="${request.slotId}" th:data-student-name="${request.student.name}" th:data-lesson-time="${#temporals.format(request.scheduleSlot.lessonTime, 'M월 d일 HH:mm')}">거절</button>
+                                <button class="btn btn-accept" th:data-slot-id="${request.slotId}" th:data-student-name="${request.student.name}" th:data-lesson-time="${#temporals.format(request.scheduleSlot.lessonTime, 'M월 d일 HH:mm')}">수락</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div th:if="${#lists.isEmpty(pendingRequests)}" style="padding: 2rem; text-align: center; color: #6b7280;">
+                        <p>새로운 수업 요청이 없습니다.</p>
+                    </div>
+                </div>
+
+                <div class="card upcoming-lessons">
+                    <h2 class="card-title">오늘 예정된 수업</h2>
+                    <div class="lessons-list">
+                        <div th:if="${upcomingLessons == null or #lists.isEmpty(upcomingLessons)}" style="padding: 1rem; text-align: center; color: #6b7280;">
+                            <p>오늘 예정된 수업이 없습니다.</p>
+                        </div>
+                        <div class="lesson-item" th:each="lesson : ${upcomingLessons}">
+                            <div class="student-info" th:data-studentid="${lesson.student.userId}">
+                                <img th:src="@{/images/talktomoprofile.png}" width="50" height="50" alt="Student Profile Picture">
+                                <div>
+                                    <p class="student-name-display" th:data-name-for="${lesson.student.userId}">
+                                        <span class="student-name-link" th:text="|${lesson.student.name} (${lesson.student.userId})|"></span>
+                                    </p>
+                                    <p class="request-time" th:text="${#temporals.format(lesson.scheduleSlot.lessonTime, 'M월 d일 HH:mm')}"></p>
+                                </div>
+                            </div>
+                            <form th:action="@{/rtcChat}" method="post" style="margin:0;">
+                                <input type="hidden" name="slotId" th:value="${lesson.slotId}"/>
+                                <input type="hidden" name="lessonTime" th:value="${lesson.scheduleSlot.lessonTime}"/>
+                                <button type="submit" class="btn-classroom btn-enter">수업 입장</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="schedule" class="card">
+                    <div class="card-title">
+                        <div class="controls">
+                            <button id="prev-month"><i class="fas fa-chevron-left"></i></button>
+                            <h2 class="calendar-header"></h2>
+                            <button id="next-month"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                        <button id="manage-schedule-btn" class="btn btn-secondary">수업 가능 시간 관리</button>
+                    </div>
+                    <div class="calendar-grid"></div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+
+                <div class="card">
+                    <a th:href="@{/profile/{id}(id=${#authentication.principal.id})}" class="btn btn-secondary" style="width:100%;">
+                        <i class="fas fa-user-circle" style="margin-right: 8px;"></i>내 프로필 보기
+                    </a>
+                </div>
+                <div class="card">
+                    <h2 class="card-title"><i class="fas fa-history"></i> 최근 완료한 수업</h2>
+                    <div class="lesson-history-list">
+
+                        <div th:if="${#lists.isEmpty(lessonHistory)}" class="empty-history">
+                            <p>최근 완료한 수업이 없습니다.</p>
+                        </div>
+
+                        <div th:each="history : ${lessonHistory}" class="lesson-history-item">
+                            <div class="lesson-info">
+                                <p class="lesson-tutor" th:text="${history.schedule.student.name} + ' 학생'"></p>
+                                <p class="lesson-date" th:text="${#temporals.format(history.schedule.scheduleSlot.lessonTime, 'yyyy-MM-dd HH:mm')}"></p>
+                            </div>
+                            <div class="lesson-actions" th:switch="true">
+
+                                <a th:case="${!history.feedbackRatingSubmitted and history.daysLeft > 0}"
+                                   th:href="@{/review/write/{id}(id=${history.schedule.slotId})}" class="btn btn-primary btn-sm">
+                                    학생 평가하기 <span class="days-left" th:text="'(' + ${history.daysLeft} + '일 남음)'"></span>
+                                </a>
+
+                                <a th:case="${history.feedbackRatingSubmitted and !history.feedbackTextSubmitted and history.daysLeft > 0}"
+                                   th:href="@{/review/write/{id}(id=${history.schedule.slotId})}" class="btn btn-secondary btn-sm">
+                                    피드백 마저쓰기 <span class="days-left" th:text="'(' + ${history.daysLeft} + '일 남음)'"></span>
+                                </a>
+
+                                <span th:case="${history.feedbackTextSubmitted}" class="text-success" style="font-weight: 500;">
+                                        <i class="fas fa-check-circle"></i> 피드백 완료
+                                    </span>
+                                <span th:case="*" class="text-muted">기간 만료</span>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 수업 요청 처리 모달 -->
+    <div id="request-modal-overlay" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title"></h3>
+                <button id="close-request-modal-btn" class="close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="modal-student-info" style="margin-bottom: 1rem; padding: 1rem; background-color:#f8f9fa; border-radius: 6px;"></p>
+                <textarea id="tutor-message" class="message-textarea" placeholder="학생에게 보낼 메시지를 입력하세요. (선택 사항)"></textarea>
+            </div>
+            <div class="modal-footer" style="justify-content: flex-end; display: flex; gap: 1rem;">
+                <button id="modal-cancel-btn" class="btn btn-secondary">취소</button>
+                <button id="modal-confirm-btn" class="btn btn-primary"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 상세 스케줄 및 메모 모달 -->
+    <div id="schedule-modal-overlay" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-date"></h3>
+                <button id="close-schedule-modal-btn" class="close-btn">&times;</button>
+            </div>
+            <div id="schedule-list">
+                <ul></ul>
+                <p id="no-schedule-msg" class="hidden">등록된 스케줄이 없습니다.</p>
+            </div>
+            <div class="modal-actions">
+                <div id="memo-container" class="hidden">
+                    <div id="memo-display-area" class="hidden">
+                        <p id="saved-memo-text"></p>
+                        <div id="memo-display-actions">
+                            <button id="edit-memo-btn" class="btn btn-secondary">수정</button>
+                            <button id="delete-memo-btn" class="btn btn-secondary">삭제</button>
+                        </div>
+                    </div>
+                    <div id="memo-input-area">
+                        <label for="memo-input"><i class="fas fa-sticky-note"></i> 메모</label>
+                        <textarea id="memo-input" placeholder="이 수업의 준비물, 과제 등을 메모해보세요."></textarea>
+                        <button id="save-memo-btn" class="btn btn-primary">메모 저장</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 수업 가능 시간 관리 모달 -->
+    <div id="availability-modal-overlay" class="modal-overlay">
+        <div class="availability-modal-content">
+            <div class="availability-modal-header">
+                <h3>수업 가능 시간 관리</h3>
+                <button id="close-availability-modal-btn" class="close-btn">&times;</button>
+            </div>
+            <div class="availability-modal-body">
+                <div id="availability-calendar-wrapper">
+                    <div class="availability-controls">
+                        <button id="availability-prev-month"><i class="fas fa-chevron-left"></i></button>
+                        <h4 id="availability-month-display"></h4>
+                        <button id="availability-next-month"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                    <div id="availability-calendar-grid"></div>
+                </div>
+                <div id="availability-details-wrapper" class="hidden">
+                    <div id="availability-weekly-grid"></div>
+                    <button id="availability-confirm-btn" class="btn btn-primary">변경사항 확정</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 학생 프로필 모달 -->
+    <div id="student-profile-modal" class="modal-overlay">
+        <div class="student-profile-modal-content">
+            <div class="student-profile-modal-header">
+                <div id="modal-student-name-header">
+                    <h2>학생 정보</h2>
+                </div>
+                <button id="close-student-modal-btn" class="close-btn">&times;</button>
+            </div>
+            <div id="student-profile-modal-body" class="student-profile-modal-body">
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const i18n_tutor = {
+            cancelButton: /*[[#{schedule.cancel.button}]]*/ '수업 취소',
+            cancelConfirm: /*[[#{schedule.cancel.confirm}]]*/ '정말로 취소하시겠습니까?'
+        };
+        /*]]>*/
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentTutorId = /*[[${#authentication.principal.id}]]*/ null;
+
+            // --- 1. 기능별 초기화 실행 ---
+            const dashboardCalendar = initializeDashboardCalendar();
+            initializeRequestModal();
+            initializeAvailabilityModal(dashboardCalendar);
+            initializeStudentProfileModal();
+
+            // --- 2. 기능별 함수 정의 ---
+
+            /**
+             * 날짜 객체를 'YYYY-MM-DD' 형식의 문자열로 변환하는 헬퍼 함수
+             */
+            function formatDate(date) {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+
+            /**
+             * 기능 1: 수업 요청 처리 모달
+             */
+            function initializeRequestModal() {
+                const requestModal = document.getElementById('request-modal-overlay');
+                if (!requestModal) return;
+                const modalTitle = document.getElementById('modal-title');
+                const studentInfo = document.getElementById('modal-student-info');
+                const tutorMessage = document.getElementById('tutor-message');
+                const confirmBtn = document.getElementById('modal-confirm-btn');
+                const modalCancelBtn = document.getElementById('modal-cancel-btn');
+                const modalCloseBtn = document.getElementById('close-request-modal-btn');
+                let currentSlotId = null;
+                let currentAction = '';
+
+                const openRequestModal = (action, slotId, studentName, lessonTime) => {
+                    currentSlotId = slotId;
+                    currentAction = action;
+                    modalTitle.textContent = action === 'approve' ? '수업 수락' : '수업 거절';
+                    studentInfo.innerHTML = `<strong>학생:</strong> ${studentName}<br><strong>요청 시간:</strong> ${lessonTime}`;
+                    confirmBtn.textContent = action === 'approve' ? '수락' : '거절';
+                    confirmBtn.className = action === 'approve' ? 'btn btn-primary' : 'btn btn-reject';
+                    tutorMessage.value = '';
+                    requestModal.style.display = 'flex';
+                };
+                const closeRequestModal = () => { requestModal.style.display = 'none'; };
+
+                document.querySelectorAll('.btn-accept, .btn-reject').forEach(button => {
+                    button.addEventListener('click', function() {
+                        const action = this.classList.contains('btn-accept') ? 'approve' : 'reject';
+                        openRequestModal(action, this.dataset.slotId, this.dataset.studentName, this.dataset.lessonTime);
+                    });
+                });
+
+                if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeRequestModal);
+                if (modalCancelBtn) modalCancelBtn.addEventListener('click', closeRequestModal);
+                requestModal.addEventListener('click', (e) => { if (e.target === requestModal) closeRequestModal(); });
+
+                if (confirmBtn) confirmBtn.addEventListener('click', async function() {
+                    if (!currentSlotId || !currentAction) return;
+                    const state = currentAction === 'approve' ? 'approved' : 'rejected';
+                    try {
+                        const response = await fetch(`/api/schedules/${currentSlotId}/process`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ state: state, fromTutorMessage: tutorMessage.value })
+                        });
+                        const resultMessage = await response.text();
+                        if (!response.ok) throw new Error(resultMessage);
+                        alert(resultMessage);
+                        window.location.reload();
+                    } catch (error) {
+                        alert('오류가 발생했습니다: ' + error.message);
+                    }
+                });
+            }
+
+            /**
+             * 기능 2: 대시보드 캘린더 및 상세/메모 모달
+             */
+            function initializeDashboardCalendar() {
+                let mainCalendarDate = new Date();
+                let allMainEvents = [];
+                let selectedLessonId = null;
+
+                const mainCalendarHeader = document.querySelector("#schedule .calendar-header");
+                const mainCalendarGrid = document.querySelector("#schedule .calendar-grid");
+                const mainPrevBtn = document.getElementById("prev-month");
+                const mainNextBtn = document.getElementById("next-month");
+                const scheduleModal = document.getElementById('schedule-modal-overlay');
+                const modalDate = document.getElementById('modal-date');
+                const closeScheduleModalBtn = document.getElementById('close-schedule-modal-btn');
+                const scheduleList = document.querySelector("#schedule-list ul");
+                const noScheduleMsg = document.getElementById('no-schedule-msg');
+                const memoContainer = document.getElementById("memo-container");
+                const memoDisplayArea = document.getElementById("memo-display-area");
+                const savedMemoText = document.getElementById("saved-memo-text");
+                const editMemoBtn = document.getElementById("edit-memo-btn");
+                const deleteMemoBtn = document.getElementById("delete-memo-btn");
+                const memoInputArea = document.getElementById("memo-input-area");
+                const memoInput = document.getElementById("memo-input");
+                const saveMemoBtn = document.getElementById("save-memo-btn");
+
+                async function loadDashboardCalendarData(year, month) {
+                    try {
+                        const response = await fetch(`/api/schedules/monthly?year=${year}&month=${month}`);
+                        if (!response.ok) throw new Error('달력 데이터를 불러오는데 실패했습니다.');
+                        allMainEvents = await response.json();
+                        renderDashboardCalendar();
+                    } catch (error) { console.error(error); }
+                }
+
+                function renderDashboardCalendar() {
+                    if (!mainCalendarGrid) return;
+                    const year = mainCalendarDate.getFullYear();
+                    const month = mainCalendarDate.getMonth();
+                    mainCalendarHeader.textContent = `${year}년 ${month + 1}월`;
+                    mainCalendarGrid.innerHTML = '';
+                    const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+                    dayNames.forEach(name => {
+                        const el = document.createElement('div');
+                        el.className = 'calendar-day-name';
+                        el.textContent = name;
+                        mainCalendarGrid.appendChild(el);
+                    });
+                    const firstDay = new Date(year, month, 1).getDay();
+                    const lastDate = new Date(year, month + 1, 0).getDate();
+                    const prevLastDate = new Date(year, month, 0).getDate();
+                    const todayStr = formatDate(new Date());
+
+                    for (let i = firstDay; i > 0; i--) {
+                        const div = document.createElement('div');
+                        div.className = 'calendar-day other-month';
+                        div.innerHTML = `<div class="date">${prevLastDate - i + 1}</div>`;
+                        mainCalendarGrid.appendChild(div);
+                    }
+                    for (let i = 1; i <= lastDate; i++) {
+                        const div = document.createElement('div');
+                        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+                        div.className = 'calendar-day';
+                        if (dateStr === todayStr) div.classList.add('today');
+                        div.dataset.date = dateStr;
+                        div.innerHTML = `<div class="date">${i}</div><div class="events-wrapper"></div>`;
+                        const events = allMainEvents.filter(event => event.lessonTime && event.lessonTime.startsWith(dateStr)).sort((a, b) => new Date(a.lessonTime) - new Date(b.lessonTime));
+                        const wrapper = div.querySelector('.events-wrapper');
+                        const studentColorCache = {};
+                        const colorPalette = [{ bg: '#fecaca', text: '#991b1b' }, { bg: '#fed7aa', text: '#9a3412' }, { bg: '#fde68a', text: '#92400e' }, { bg: '#bbf7d0', text: '#166534' }, { bg: '#a7f3d0', text: '#047857' }, { bg: '#bae6fd', text: '#0c4a6e' }, { bg: '#c7d2fe', text: '#3730a3' }, { bg: '#fbcfe8', text: '#9d2449' }, { bg: '#e9d5ff', text: '#581c87' }];
+                        events.slice(0, 3).forEach(e => {
+                            const ev = document.createElement('div');
+                            ev.className = 'event-bar';
+                            if (e.status === 'completed') ev.classList.add('completed');
+                            else if (e.status === 'pending') ev.classList.add('pending');
+                            ev.textContent = `${new Date(e.lessonTime).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })} ${e.student.name}`;
+                            if (e.status === 'approved') {
+                                if (!studentColorCache[e.student.name]) { let hash = 0; for (let j = 0; j < e.student.name.length; j++) { hash = e.student.name.charCodeAt(j) + ((hash << 5) - hash); } studentColorCache[e.student.name] = colorPalette[Math.abs(hash % colorPalette.length)]; }
+                                const color = studentColorCache[e.student.name];
+                                ev.style.backgroundColor = color.bg;
+                                ev.style.color = color.text;
+                            }
+                            wrapper.appendChild(ev);
+                        });
+                        if (events.length > 3) wrapper.innerHTML += `<div class="more-indicator">+${events.length - 3}</div>`;
+                        mainCalendarGrid.appendChild(div);
+                    }
+                    const nextDays = (7 - (firstDay + lastDate) % 7) % 7;
+                    for (let i = 1; i <= nextDays; i++) {
+                        const div = document.createElement('div');
+                        div.className = 'calendar-day other-month';
+                        div.innerHTML = `<div class="date">${i}</div>`;
+                        mainCalendarGrid.appendChild(div);
+                    }
+                }
+
+                function openScheduleModal(dateStr) {
+                    selectedLessonId = null;
+                    const [y, m, d] = dateStr.split("-");
+                    modalDate.textContent = `${y}년 ${m}월 ${d}일`;
+                    renderModalList(dateStr);
+                    memoContainer.classList.add('hidden');
+                    scheduleModal.style.display = 'flex';
+                }
+
+                function renderModalList(dateStr) {
+                    scheduleList.innerHTML = '';
+                    const events = allMainEvents.filter(event => event.lessonTime && event.lessonTime.startsWith(dateStr)).sort((a, b) => new Date(a.lessonTime) - new Date(b.lessonTime));
+                    if (events.length > 0) {
+                        noScheduleMsg.classList.add('hidden');
+                        events.forEach(ev => {
+                            const li = document.createElement('li');
+                            li.dataset.lessonId = ev.id;
+                            const lessonTime = new Date(ev.lessonTime);
+                            const now = new Date();
+                            const threeHoursBefore = new Date(lessonTime.getTime() - 3 * 60 * 60 * 1000);
+                            const isCancellable = ev.status === 'approved' && now < threeHoursBefore;
+                            let cancelButtonHtml = isCancellable ? `<button class="btn-cancel-lesson" data-slot-id="${ev.id}">${i18n_tutor.cancelButton}</button>` : '';
+                            let statusText = '', statusClass = '';
+                            switch (ev.status) {
+                                case 'approved': statusText = '승인됨'; statusClass = 'status-approved'; break;
+                                case 'pending': statusText = '신청중'; statusClass = 'status-pending'; break;
+                                case 'completed': statusText = '수업완료'; statusClass = 'status-completed'; break;
+                            }
+                            li.innerHTML = `<span>${new Date(ev.lessonTime).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit', hour12: true })} - ${ev.student.name} (${ev.student.id})</span><div style="display:flex; align-items:center; gap:10px;"><span class="schedule-status ${statusClass}">${statusText}</span>${cancelButtonHtml}</div>`;
+                            scheduleList.appendChild(li);
+                        });
+                    } else {
+                        noScheduleMsg.classList.remove('hidden');
+                    }
+                }
+
+                async function cancelLesson(slotId) {
+                    try {
+                        const response = await fetch(`/api/schedules/${slotId}`, { method: 'DELETE' });
+                        const message = await response.text();
+                        if (!response.ok) throw new Error(message);
+                        alert(message);
+                        await loadDashboardCalendarData(mainCalendarDate.getFullYear(), mainCalendarDate.getMonth() + 1);
+                        if (scheduleModal.style.display === 'flex') {
+                            const dateStr = `${mainCalendarDate.getFullYear()}-${String(mainCalendarDate.getMonth() + 1).padStart(2, '0')}-${String(mainCalendarDate.getDate()).padStart(2, '0')}`;
+                            renderModalList(dateStr);
+                        }
+                    } catch (error) {
+                        alert('오류: ' + error.message);
+                    }
+                }
+
+                function updateMemoUI() {
+                    if (!selectedLessonId) {
+                        memoContainer.classList.add('hidden');
+                        return;
+                    }
+                    const event = allMainEvents.find(ev => ev.id === selectedLessonId);
+                    if (!event) return;
+                    memoContainer.classList.remove('hidden');
+                    if (event.memoTutor) {
+                        savedMemoText.innerText = event.memoTutor;
+                        memoDisplayArea.classList.remove('hidden');
+                        memoInputArea.classList.add('hidden');
+                    } else {
+                        memoInput.value = '';
+                        memoDisplayArea.classList.add('hidden');
+                        memoInputArea.classList.remove('hidden');
+                    }
+                }
+
+                async function saveMemoToDB(lessonId, memoContent) {
+                    try {
+                        const response = await fetch(`/api/schedules/${lessonId}/memo/tutor`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ memo: memoContent })
+                        });
+                        if (!response.ok) throw new Error('메모 저장에 실패했습니다.');
+                        const event = allMainEvents.find(ev => ev.id === lessonId);
+                        if (event) event.memoTutor = memoContent;
+                        alert('메모가 저장되었습니다.');
+                    } catch (error) {
+                        console.error('메모 저장 오류:', error);
+                        alert(error.message);
+                    }
+                }
+
+                if (mainPrevBtn) mainPrevBtn.addEventListener('click', () => { mainCalendarDate.setMonth(mainCalendarDate.getMonth() - 1); loadDashboardCalendarData(mainCalendarDate.getFullYear(), mainCalendarDate.getMonth() + 1); });
+                if (mainNextBtn) mainNextBtn.addEventListener('click', () => { mainCalendarDate.setMonth(mainCalendarDate.getMonth() + 1); loadDashboardCalendarData(mainCalendarDate.getFullYear(), mainCalendarDate.getMonth() + 1); });
+                if (mainCalendarGrid) mainCalendarGrid.addEventListener('click', (e) => {
+                    const day = e.target.closest('.calendar-day:not(.other-month)');
+                    if (day) openScheduleModal(day.dataset.date);
+                });
+                if (closeScheduleModalBtn) closeScheduleModalBtn.addEventListener('click', () => scheduleModal.style.display = 'none');
+                scheduleModal.addEventListener('click', (e) => { if (e.target === scheduleModal) scheduleModal.style.display = 'none'; });
+
+                scheduleList.addEventListener('click', function(e) {
+                    if (e.target.classList.contains('btn-cancel-lesson')) {
+                        const slotId = e.target.dataset.slotId;
+                        if (confirm(i18n_tutor.cancelConfirm)) { cancelLesson(slotId); }
+                        return;
+                    }
+                    const li = e.target.closest('li');
+                    if (li) {
+                        const lessonId = parseInt(li.dataset.lessonId);
+                        const isAlreadySelected = li.classList.contains('selected');
+                        scheduleList.querySelectorAll('li').forEach(item => item.classList.remove('selected'));
+                        if (isAlreadySelected) {
+                            selectedLessonId = null;
+                        } else {
+                            li.classList.add('selected');
+                            selectedLessonId = lessonId;
+                        }
+                        updateMemoUI();
+                    }
+                });
+
+                if (saveMemoBtn) saveMemoBtn.addEventListener('click', async () => { if (selectedLessonId) { await saveMemoToDB(selectedLessonId, memoInput.value); updateMemoUI(); } });
+                if (editMemoBtn) editMemoBtn.addEventListener('click', () => { const event = allMainEvents.find(ev => ev.id === selectedLessonId); if (event) memoInput.value = event.memoTutor; memoDisplayArea.classList.add('hidden'); memoInputArea.classList.remove('hidden'); });
+                if (deleteMemoBtn) deleteMemoBtn.addEventListener('click', async () => { if (selectedLessonId && confirm('메모를 삭제하시겠습니까?')) { await saveMemoToDB(selectedLessonId, ''); const li = scheduleList.querySelector(`li[data-lesson-id="${selectedLessonId}"]`); if (li) li.classList.remove('selected'); selectedLessonId = null; updateMemoUI(); } });
+
+                loadDashboardCalendarData(mainCalendarDate.getFullYear(), mainCalendarDate.getMonth() + 1);
+
+                return { loadDashboardCalendarData: loadDashboardCalendarData };
+            }
+
+            /**
+             * 기능 3: 수업 가능 시간 관리 모달
+             */
+            function initializeAvailabilityModal(dashboardCalendar) {
+                const manageScheduleBtn = document.getElementById('manage-schedule-btn');
+                const availabilityModal = document.getElementById('availability-modal-overlay');
+                if (!manageScheduleBtn || !availabilityModal) return;
+
+                const closeAvailabilityModalBtn = document.getElementById('close-availability-modal-btn');
+                const availabilityMonthDisplay = document.getElementById('availability-month-display');
+                const availabilityCalendarGrid = document.getElementById('availability-calendar-grid');
+                const detailsWrapper = document.getElementById('availability-details-wrapper');
+                const weeklyGrid = document.getElementById('availability-weekly-grid');
+                const availabilityPrevMonthBtn = document.getElementById('availability-prev-month');
+                const availabilityNextMonthBtn = document.getElementById('availability-next-month');
+                const availabilityConfirmBtn = document.getElementById('availability-confirm-btn');
+
+                let availabilityDate = new Date();
+                let allTutorSlots = [];
+                let bookedSchedules = {};
+                let selectedDateStr = null;
+                let monthlySlotSummary = {}; // [추가] 월별 슬롯 요약 정보 저장
+
+                // [추가] 월별 슬롯 요약 정보를 비동기로 가져오는 함수
+                async function fetchMonthlySlotData(year, month) {
+                    const firstDayOfMonth = new Date(year, month, 1);
+                    const lastDayOfMonth = new Date(year, month + 1, 0);
+                    const weeks = [];
+                    let currentWeekStart = getWeekStartDate(firstDayOfMonth);
+                    while(currentWeekStart <= lastDayOfMonth){
+                        weeks.push(new Date(currentWeekStart));
+                        currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+                    }
+
+                    const promises = weeks.map(weekStart =>
+                        fetch(`/api/schedule/slots?startDate=${formatDate(weekStart)}`).then(res => res.ok ? res.json() : [])
+                    );
+
+                    try {
+                        const weeklySlotsArray = await Promise.all(promises);
+                        const allSlots = weeklySlotsArray.flat();
+
+                        const summary = {};
+                        const slotsByDay = allSlots.reduce((acc, slot) => {
+                            const date = slot.lessonTime.substring(0, 10);
+                            if (!acc[date]) acc[date] = [];
+                            acc[date].push(slot);
+                            return acc;
+                        }, {});
+
+                        for (const date in slotsByDay) {
+                            summary[date] = slotsByDay[date].some(slot => slot.isAvailable === 1);
+                        }
+                        return summary;
+                    } catch (error) {
+                        console.error("월별 슬롯 데이터 로딩 실패:", error);
+                        return {};
+                    }
+                }
+
+                manageScheduleBtn.addEventListener('click', async () => {
+                    selectedDateStr = null;
+                    detailsWrapper.classList.add('hidden');
+                    availabilityModal.querySelector('.availability-modal-content').classList.remove('wide');
+                    try {
+                        const response = await fetch('/api/schedules/tutor/all');
+                        if (!response.ok) throw new Error('예약 정보를 불러오지 못했습니다.');
+                        const scheduleList = await response.json();
+                        bookedSchedules = scheduleList.reduce((map, schedule) => {
+                            const timeKey = schedule.lessonTime.substring(0, 13);
+                            map[timeKey] = schedule;
+                            return map;
+                        }, {});
+                        monthlySlotSummary = await fetchMonthlySlotData(availabilityDate.getFullYear(), availabilityDate.getMonth());
+                        renderAvailabilityCalendar();
+                        availabilityModal.style.display = 'flex';
+                    } catch (error) {
+                        alert(error.message);
+                    }
+                });
+
+                const closeModalAndRefresh = () => {
+                    availabilityModal.style.display = 'none';
+                    dashboardCalendar.loadDashboardCalendarData(new Date().getFullYear(), new Date().getMonth() + 1);
+                };
+
+                if (closeAvailabilityModalBtn) closeAvailabilityModalBtn.addEventListener('click', closeModalAndRefresh);
+                availabilityModal.addEventListener('click', (e) => { if (e.target === availabilityModal) closeModalAndRefresh(); });
+                availabilityPrevMonthBtn.addEventListener('click', async () => {
+                    availabilityDate.setMonth(availabilityDate.getMonth() - 1);
+                    detailsWrapper.classList.add('hidden');
+                    monthlySlotSummary = await fetchMonthlySlotData(availabilityDate.getFullYear(), availabilityDate.getMonth());
+                    renderAvailabilityCalendar();
+                });
+                availabilityNextMonthBtn.addEventListener('click', async () => {
+                    availabilityDate.setMonth(availabilityDate.getMonth() + 1);
+                    detailsWrapper.classList.add('hidden');
+                    monthlySlotSummary = await fetchMonthlySlotData(availabilityDate.getFullYear(), availabilityDate.getMonth());
+                    renderAvailabilityCalendar();
+                });
+
+                function renderAvailabilityCalendar() {
+                    const year = availabilityDate.getFullYear();
+                    const month = availabilityDate.getMonth();
+                    availabilityMonthDisplay.textContent = `${year}년 ${month + 1}월`;
+                    availabilityCalendarGrid.innerHTML = '';
+                    const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+                    dayNames.forEach(name => {
+                        const el = document.createElement('div');
+                        el.className = 'calendar-day-name';
+                        el.textContent = name;
+                        availabilityCalendarGrid.appendChild(el);
+                    });
+                    const firstDay = new Date(year, month, 1).getDay();
+                    const lastDate = new Date(year, month + 1, 0).getDate();
+                    const prevLastDate = new Date(year, month, 0).getDate();
+                    for (let i = firstDay; i > 0; i--) {
+                        const div = document.createElement('div');
+                        div.className = 'calendar-day other-month';
+                        div.innerHTML = `<div class="date-num">${prevLastDate - i + 1}</div>`;
+                        availabilityCalendarGrid.appendChild(div);
+                    }
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    for (let i = 1; i <= lastDate; i++) {
+                        const div = document.createElement('div');
+                        const dateStr = formatDate(new Date(year, month, i));
+                        const currentDayDate = new Date(dateStr);
+                        div.className = 'calendar-day';
+                        div.dataset.date = dateStr;
+                        div.innerHTML = `<div class="date-num">${i}</div>`;
+                        div.classList.remove('day-has-available', 'day-none-available');
+                        if (monthlySlotSummary.hasOwnProperty(dateStr)) {
+                            if (monthlySlotSummary[dateStr]) { // true: available
+                                div.classList.add('day-has-available');
+                            } else { // false: not available
+                                div.classList.add('day-none-available');
+                            }
+                        }
+                        if (currentDayDate < today) div.classList.add('past-day');
+                        if (dateStr === selectedDateStr) div.classList.add('selected');
+                        availabilityCalendarGrid.appendChild(div);
+                    }
+                    const nextDays = (7 - (firstDay + lastDate) % 7) % 7;
+                    for (let i = 1; i <= nextDays; i++) {
+                        const div = document.createElement('div');
+                        div.className = 'calendar-day other-month';
+                        div.innerHTML = `<div class="date-num">${i}</div>`;
+                        availabilityCalendarGrid.appendChild(div);
+                    }
+                }
+
+                availabilityCalendarGrid.addEventListener('click', async (e) => {
+                    const dayElement = e.target.closest('.calendar-day:not(.other-month):not(.past-day)');
+                    if (!dayElement) return;
+                    selectedDateStr = dayElement.dataset.date;
+                    const weekStartDate = getWeekStartDate(new Date(selectedDateStr));
+                    try {
+                        const response = await fetch(`/api/schedule/slots?startDate=${formatDate(weekStartDate)}`);
+                        if (!response.ok) throw new Error('스케줄 정보를 불러오지 못했습니다.');
+                        allTutorSlots = await response.json();
+                        document.querySelectorAll('#availability-calendar-grid .calendar-day').forEach(d => d.classList.remove('selected'));
+                        dayElement.classList.add('selected');
+                        renderAvailabilityWeekView(weekStartDate);
+                        detailsWrapper.classList.remove('hidden');
+                        availabilityModal.querySelector('.availability-modal-content').classList.add('wide');
+                    } catch (error) {
+                        alert(error.message);
+                    }
+                });
+
+                function renderAvailabilityWeekView(weekStart) {
+                    weeklyGrid.innerHTML = '';
+                    const header = document.createElement('div');
+                    header.className = 'grid-header';
+                    header.innerHTML = `<div class="corner"></div>`;
+                    const dayColumns = [];
+                    const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+                    for (let i = 0; i < 7; i++) {
+                        const currentDay = new Date(weekStart);
+                        currentDay.setDate(weekStart.getDate() + i);
+                        header.innerHTML += `<div class="day-header">${dayNames[i]}<span class="header-date">${currentDay.getMonth() + 1}/${currentDay.getDate()}</span></div>`;
+                        const col = document.createElement('div');
+                        col.className = 'day-column';
+                        dayColumns.push(col);
+                    }
+                    const timeLabels = document.createElement('div');
+                    timeLabels.className = 'time-labels';
+                    for (let hour = 9; hour <= 22; hour++) {
+                        timeLabels.innerHTML += `<div class="time-label"><span>${hour}:00</span></div>`;
+                    }
+                    const weeklySlotsMap = allTutorSlots.reduce((map, slot) => {
+                        const timeKey = slot.lessonTime.substring(0, 13);
+                        map[timeKey] = slot;
+                        return map;
+                    }, {});
+                    for (let i = 0; i < 7; i++) {
+                        const currentDay = new Date(weekStart);
+                        currentDay.setDate(weekStart.getDate() + i);
+                        const dateStr = formatDate(currentDay);
+                        for (let hour = 9; hour <= 22; hour++) {
+                            const slotDiv = document.createElement('div');
+                            slotDiv.className = 'time-slot';
+                            const timeStrPrefix = `${dateStr}T${String(hour).padStart(2, '0')}`;
+                            const schedule = bookedSchedules[timeStrPrefix];
+                            const slotData = weeklySlotsMap[timeStrPrefix];
+                            if (schedule && (schedule.status === 'pending' || schedule.status === 'approved')) {
+                                slotDiv.classList.add(schedule.status === 'pending' ? 'pending' : 'booked');
+                                slotDiv.textContent = schedule.status === 'pending' ? '승인 대기' : '예약됨';
+                            } else {
+                                slotDiv.dataset.date = dateStr;
+                                slotDiv.dataset.hour = hour;
+                                slotDiv.classList.add(slotData ? 'available' : 'unavailable');
+                                slotDiv.addEventListener('click', handleToggleClick);
+                            }
+                            dayColumns[i].appendChild(slotDiv);
+                        }
+                    }
+                    weeklyGrid.append(header, timeLabels, ...dayColumns);
+                }
+
+                function handleToggleClick(e) {
+                    const slotDiv = e.currentTarget;
+                    if (slotDiv.classList.contains('booked') || slotDiv.classList.contains('pending')) return;
+                    slotDiv.classList.toggle('available');
+                    slotDiv.classList.toggle('unavailable');
+                }
+
+                if (availabilityConfirmBtn) availabilityConfirmBtn.addEventListener('click', async () => {
+                    const weeklySchedule = {};
+                    document.querySelectorAll('#availability-weekly-grid .day-column').forEach((col, dayIndex) => {
+                        const date = new Date(getWeekStartDate(new Date(selectedDateStr)));
+                        date.setDate(date.getDate() + dayIndex);
+                        const dateStr = formatDate(date);
+                        const hours = Array.from(col.querySelectorAll('.time-slot.available')).map(slot => parseInt(slot.dataset.hour));
+                        weeklySchedule[dateStr] = hours;
+                    });
+                    try {
+                        const response = await fetch('/api/schedule/slots/week', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(weeklySchedule)
+                        });
+                        if (!response.ok) throw new Error('변경사항 저장에 실패했습니다.');
+                        alert('수업 가능 시간이 성공적으로 업데이트되었습니다.');
+                        closeModalAndRefresh();
+                    } catch (error) {
+                        alert(error.message);
+                    }
+                });
+
+                function getWeekStartDate(d) {
+                    const date = new Date(d);
+                    const day = date.getDay();
+                    const diff = date.getDate() - day;
+                    return new Date(date.setDate(diff));
+                }
+            }
+
+            /**
+             * 기능 4: 학생 프로필 모달
+             */
+            function initializeStudentProfileModal() {
+                const studentProfileModal = document.getElementById('student-profile-modal');
+                const studentModalBody = document.getElementById('student-profile-modal-body');
+                const modalStudentNameHeader = document.getElementById('modal-student-name-header');
+
+                document.body.addEventListener('click', function(e) {
+                    const studentInfoDiv = e.target.closest('.student-info');
+                    if (studentInfoDiv) {
+                        e.preventDefault();
+                        const studentId = studentInfoDiv.dataset.studentid;
+                        if (studentId) openStudentProfileModal(studentId);
+                    }
+                });
+
+                document.getElementById('close-student-modal-btn').addEventListener('click', () => studentProfileModal.style.display = 'none');
+                studentProfileModal.addEventListener('click', (e) => { if (e.target === studentProfileModal) studentProfileModal.style.display = 'none'; });
+
+                studentModalBody.addEventListener('click', function(e) {
+                    const toggleButton = e.target.closest('#blacklist-toggle-btn');
+                    if (toggleButton) {
+                        const studentId = toggleButton.dataset.studentid;
+                        const isCurrentlyBlacklisted = toggleButton.classList.contains('active');
+                        toggleBlacklist(studentId, !isCurrentlyBlacklisted, toggleButton);
+                    }
+                });
+
+                async function openStudentProfileModal(studentId) {
+                    studentModalBody.innerHTML = '<p>로딩 중...</p>';
+                    modalStudentNameHeader.innerHTML = '<h2>학생 정보</h2>';
+                    studentProfileModal.style.display = 'flex';
+                    try {
+                        const response = await fetch(`/api/student/${studentId}/profile`);
+                        if (!response.ok) throw new Error('학생 정보를 불러올 수 없습니다.');
+                        const data = await response.json();
+                        renderModalContent(data);
+                    } catch (error) {
+                        studentModalBody.innerHTML = `<p style="color:red;">${error.message}</p>`;
+                    }
+                }
+
+                function renderModalContent(data) {
+                    modalStudentNameHeader.innerHTML = `
+                        <div>
+                            <h2>${data.studentName} (${data.studentId}) 학생 정보</h2>
+                            <p class="modal-student-subtitle">총 수업 ${data.totalCompletedLessons}건</p>
+                        </div>`;
+
+                    const ratingValue = data.averageRating > 0 ? data.averageRating.toFixed(1) : '없음';
+                    const ratingHtml = data.averageRating > 0 ? `<i class="fas fa-star"></i> ${ratingValue}` : ratingValue;
+                    const isBlacklisted = data.blacklisted;
+                    const toggleButtonClass = isBlacklisted ? 'active' : '';
+                    const toggleButtonIcon = isBlacklisted ? 'fa-user-check' : 'fa-user-plus';
+                    const toggleButtonText = isBlacklisted ? '블랙리스트 해제' : '블랙리스트 추가';
+
+                    let recentLessonsHtml = '';
+                    if (data.recentLessons && data.recentLessons.length > 0) {
+                        const lessonItems = data.recentLessons.map(lesson => {
+                            const lessonDate = new Date(lesson.lessonTime).toLocaleString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                            return `<li>${lessonDate}</li>`;
+                        }).join('');
+                        recentLessonsHtml = `
+                            <div class="recent-lessons-section">
+                                <h3>최근 완료한 수업 (최대 5건)</h3>
+                                <ul class="recent-lessons-list">${lessonItems}</ul>
+                            </div>`;
+                    }
+
+                    studentModalBody.innerHTML = `
+                        <div class="student-info-grid">
+                            <div class="info-card">
+                                <p class="label">평균 학생 평점</p>
+                                <p class="value">${ratingHtml}</p>
+                            </div>
+                            <div class="info-card action-card">
+                                <button id="blacklist-toggle-btn" class="btn blacklist-toggle-btn ${toggleButtonClass}" data-studentid="${data.studentId}">
+                                    <i class="fas ${toggleButtonIcon} icon"></i> ${toggleButtonText}
+                                </button>
+                                <a href="/mail/compose?to=${data.studentId}" class="btn btn-secondary">
+                                    <i class="fas fa-envelope"></i> 쪽지 보내기
+                                </a>
+                            </div>
+                        </div>
+                        ${recentLessonsHtml}
+                    `;
+                }
+
+                async function toggleBlacklist(studentId, setToBlacklist, buttonElement) {
+                    const url = '/list/black';
+                    const method = setToBlacklist ? 'POST' : 'DELETE';
+                    try {
+                        const response = await fetch(url, {
+                            method: method,
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ tutorId: currentTutorId, blackUserId: studentId })
+                        });
+                        if (!response.ok) throw new Error(await response.json().then(d => d.error || '상태 변경 실패'));
+
+                        buttonElement.classList.toggle('active', setToBlacklist);
+                        const iconClass = setToBlacklist ? 'fa-user-check' : 'fa-user-plus';
+                        const buttonText = setToBlacklist ? '블랙리스트 해제' : '블랙리스트 추가';
+                        buttonElement.innerHTML = `<i class="fas ${iconClass} icon"></i> ${buttonText}`;
+
+                        const nameDisplays = document.querySelectorAll(`.student-name-display[data-name-for="${studentId}"]`);
+                        nameDisplays.forEach(display => {
+                            let tag = display.querySelector('.blacklist-tag');
+                            if (setToBlacklist) {
+                                if (!tag) {
+                                    tag = document.createElement('span');
+                                    tag.className = 'blacklist-tag';
+                                    tag.textContent = '블랙리스트';
+                                    display.appendChild(tag);
+                                }
+                            } else {
+                                if (tag) tag.remove();
+                            }
+                        });
+                        alert(`블랙리스트 상태가 성공적으로 변경되었습니다.`);
+                    } catch (error) {
+                        alert(error.message);
+                    }
+                }
+            }
+        });
+    </script>
+</div>
+</html>

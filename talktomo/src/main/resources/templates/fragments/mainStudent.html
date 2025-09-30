@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>학생 대시보드 - Talktomo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/mainStudent.css">
+
+</head>
+
+<body th:fragment="student_main">
+<script th:inline="javascript">
+    const currentUser = /*[[${#authentication.principal}]]*/ null;
+</script>
+
+<main class="container">
+    <div class="welcome-header">
+        <h1><span th:text="${userProfile.name}"></span>님, 환영합니다!</h1>
+        <div class="quick-actions">
+            <a th:href="@{/search/tutor}" class="btn btn-primary"><i class="fas fa-search"></i> 튜터 검색하기</a>
+            <a href="#schedule" class="btn btn-secondary"><i class="fas fa-calendar-alt"></i> 내 스케줄 보기</a>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="dashboard-main">
+
+            <div class="card upcoming-lessons" th:if="${upcomingLessons != null and !upcomingLessons.isEmpty()}">
+                <h2 class="card-title">오늘 예정된 수업</h2>
+                <div class="today-lessons-list">
+                    <div class="lesson-card" th:each="lesson : ${upcomingLessons}">
+                        <div class="tutor-info">
+                            <img class="tutor-profile-thumb" th:src="${lesson.scheduleSlot.tutor.tutor.profileThumbFileName ?: 'https://placehold.co/40x40/76A185/F5E8C7?text=T'}" alt="Tutor Profile">
+                            <div class="tutor-details">
+                                <p class="tutor-name" th:text="|${lesson.scheduleSlot.tutor.name} (${lesson.scheduleSlot.tutor.userId})|">튜터 이름 (tutorId)</p>
+                                <p class="lesson-time" th:text="${#temporals.format(lesson.scheduleSlot.lessonTime, 'HH:mm')}"></p>
+                            </div>
+                        </div>
+                        <form th:action="@{/rtcChat}" method="post" style="margin:0;">
+                            <input type="hidden" name="slotId" th:value="${lesson.slotId}"/>
+                            <input type="hidden" name="lessonTime" th:value="${lesson.scheduleSlot.lessonTime}"/>
+                            <button type="submit" class="btn-classroom btn-enter">수업 입장</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <!-- 달력 -->
+            <div id="schedule" class="card">
+                <div class="card-title">
+                    <div class="controls">
+                        <button id="prev-month"><i class="fas fa-chevron-left"></i></button>
+                        <h2 class="calendar-header"></h2>
+                        <button id="next-month"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                </div>
+                <div class="calendar-grid"></div>
+            </div>
+        </div>
+
+        <div class="dashboard-sidebar">
+            <div class="card">
+                <h2 class="card-title"> 관심 튜터</h2>
+                <div class="favorite-tutor-list">
+                    <button id="view-favorites-btn" class="btn btn-secondary" style="width:100%;">관심 튜터 목록 보기</button>
+                </div>
+            </div>
+            <br>
+            <!-- '최근 수강한 수업' 섹션 추가 -->
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-history"></i> 최근 수강한 수업</h2>
+                <div class="lesson-history-list">
+
+                    <div th:if="${#lists.isEmpty(lessonHistory)}" class="empty-history">
+                        <p>아직 수강 완료한 수업이 없습니다.</p>
+                    </div>
+
+                    <div th:each="history : ${lessonHistory}" class="lesson-history-item">
+                        <div class="lesson-info">
+                            <p class="lesson-tutor" th:text="${history.schedule.scheduleSlot.tutor.name} + ' 튜터'"></p>
+                            <p class="lesson-date" th:text="${#temporals.format(history.schedule.scheduleSlot.lessonTime, 'yyyy-MM-dd HH:mm')}"></p>
+                        </div>
+                        <div class="lesson-actions" th:switch="true">
+
+                            <a th:case="${!history.ratingSubmitted and history.daysLeft > 0}"
+                               th:href="@{/review/write/{id}(id=${history.schedule.slotId})}" class="btn btn-primary btn-sm">
+                                평점 남기기 <span class="days-left" th:text="'(' + ${history.daysLeft} + '일 남음)'"></span>
+                            </a>
+
+                            <a th:case="${history.ratingSubmitted and !history.commentSubmitted and history.daysLeft > 0}"
+                               th:href="@{/review/write/{id}(id=${history.schedule.slotId})}" class="btn btn-secondary btn-sm">
+                                리뷰 마저쓰기 <span class="days-left" th:text="'(' + ${history.daysLeft} + '일 남음)'"></span>
+                            </a>
+
+                            <a th:case="${history.commentSubmitted}"
+                               th:href="@{/review/edit/{id}(id=${history.schedule.slotId})}" class="btn btn-secondary btn-sm">
+                                리뷰 수정/삭제
+                            </a>
+
+                            <span th:case="*" class="text-muted">기간 만료</span>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- 상세 스케줄 및 메모 모달 -->
+<div id="schedule-modal-overlay" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modal-date"></h3>
+            <button id="close-modal-btn" class="close-btn">&times;</button>
+        </div>
+        <div id="schedule-list">
+            <ul></ul>
+            <p id="no-schedule-msg" class="hidden">등록된 스케줄이 없습니다.</p>
+        </div>
+        <div class="modal-actions">
+            <div id="memo-container" class="hidden">
+                <div id="memo-display-area" class="hidden">
+                    <p id="saved-memo-text"></p>
+                    <div id="memo-display-actions">
+                        <button id="edit-memo-btn" class="btn btn-secondary">수정</button>
+                        <button id="delete-memo-btn" class="btn btn-secondary">삭제</button>
+                    </div>
+                </div>
+                <div id="memo-input-area">
+                    <label for="memo-input"><i class="fas fa-sticky-note"></i> 메모</label>
+                    <textarea id="memo-input" placeholder="이 수업의 준비물, 과제 등을 메모해보세요."></textarea>
+                    <button id="save-memo-btn" class="btn btn-primary">메모 저장</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!--관심 튜터 모달-->
+<div id="favorites-modal" class="modal-overlay">
+    <div class="favorites-modal-content">
+        <div class="favorites-modal-header">
+            <h2><i class="fas fa-heart" style="color:#ec4899;"></i> 관심 튜터 목록</h2>
+            <button id="close-favorites-modal-btn" class="close-btn">&times;</button>
+        </div>
+        <div id="favorite-tutors-content">
+        </div>
+        <div id="favorites-pagination" class="pagination">
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const i18n = {
+        cancelButton: /*[[#{schedule.cancel.button}]]*/ '수업 취소',
+        cancelConfirm: /*[[#{schedule.cancel.confirm}]]*/ '정말로 취소하시겠습니까?'
+    };
+    /*]]>*/
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // --- 관심 튜터 모달 관련 로직 ---
+        const viewFavoritesBtn = document.getElementById('view-favorites-btn');
+        const favoritesModal = document.getElementById('favorites-modal');
+        const closeFavoritesModalBtn = document.getElementById('close-favorites-modal-btn');
+        const tutorsContentDiv = document.getElementById('favorite-tutors-content');
+        const paginationDiv = document.getElementById('favorites-pagination');
+
+        if (viewFavoritesBtn) {
+            viewFavoritesBtn.addEventListener('click', () => {
+                fetchAndDisplayFavorites(0); // 첫 페이지(0)를 불러오면서 모달 열기
+            });
+        }
+
+        if (closeFavoritesModalBtn) {
+            closeFavoritesModalBtn.addEventListener('click', () => {
+                favoritesModal.style.display = 'none';
+            });
+        }
+
+        // 모달 바깥 영역 클릭 시 닫기
+        favoritesModal.addEventListener('click', e => {
+            if (e.target === favoritesModal) {
+                favoritesModal.style.display = 'none';
+            }
+        });
+
+        async function fetchAndDisplayFavorites(page) {
+            try {
+                const response = await fetch(`/api/list/favorites/paginated?page=${page}&size=2`);
+                if (!response.ok) {
+                    tutorsContentDiv.innerHTML = '<p>관심 튜터 목록을 불러오는 데 실패했습니다.</p>';
+                    return;
+                }
+                const data = await response.json();
+
+                tutorsContentDiv.innerHTML = ''; // 기존 내용 초기화
+                if (data.empty) {
+                    tutorsContentDiv.innerHTML = '<p style="text-align:center; padding: 2rem; color: #6b7280;">관심 튜터가 없습니다.</p>';
+                } else {
+                    data.content.forEach(tutor => {
+                        const tutorCardHtml = createTutorCard(tutor);
+                        tutorsContentDiv.insertAdjacentHTML('beforeend', tutorCardHtml);
+                    });
+                }
+                renderPagination(data);
+                favoritesModal.style.display = 'flex';
+            } catch (error) {
+                console.error('Error fetching favorites:', error);
+                tutorsContentDiv.innerHTML = '<p>오류가 발생했습니다.</p>';
+            }
+        }
+
+        function createTutorCard(tutor) {
+            const profileImg = tutor.profileThumbFileName ? tutor.profileThumbFileName : 'https://placehold.co/80x80/E4A9A8/49243E?text=Tutor';
+            const rating = tutor.averageRating ? tutor.averageRating.toFixed(1) : '0.0';
+            const budget = tutor.budget ? new Intl.NumberFormat('ko-KR').format(tutor.budget) : '가격 정보 없음';
+
+            return `
+                <div class="tutor-card">
+                    <div class="tutor-card-main">
+                        <img src="${profileImg}" class="tutor-image" alt="Tutor Profile">
+                        <div class="tutor-details">
+                            <div class="tutor-header">
+                                <h3 class="tutor-name">${tutor.name} (${tutor.tutorId})</h3>
+                                <div class="tutor-rating"><i class="fas fa-star"></i> <span>${rating}</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="tutor-intro">${tutor.introduction || '소개글이 없습니다.'}</p>
+                    <div class="tutor-card-footer">
+                        <p class="tutor-price">₩${budget}/50분</p>
+                        <a href="/profile/${tutor.tutorId}" class="btn-profile">프로필 보기</a>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPagination(pageData) {
+            paginationDiv.innerHTML = ''; // 페이지네이션 초기화
+
+            // [수정] PageDTO의 필드명에 맞게 변경 (number -> currentPage)
+            const currentPage = pageData.currentPage;
+            const totalPages = pageData.totalPages;
+
+            // 이전 버튼
+            const prevBtn = document.createElement('button');
+            prevBtn.textContent = '이전';
+            // [수정] PageDTO의 필드명에 맞게 변경 (first -> isFirst)
+            prevBtn.disabled = pageData.isFirst;
+            prevBtn.addEventListener('click', () => fetchAndDisplayFavorites(currentPage - 1));
+            paginationDiv.appendChild(prevBtn);
+
+            // 페이지 번호 버튼
+            for (let i = 0; i < totalPages; i++) {
+                const pageBtn = document.createElement('button');
+                pageBtn.textContent = i + 1;
+                if (i === currentPage) {
+                    pageBtn.classList.add('active');
+                }
+                pageBtn.addEventListener('click', () => fetchAndDisplayFavorites(i));
+                paginationDiv.appendChild(pageBtn);
+            }
+
+            // 다음 버튼
+            const nextBtn = document.createElement('button');
+            nextBtn.textContent = '다음';
+            // [수정] PageDTO의 필드명에 맞게 변경 (last -> isLast)
+            nextBtn.disabled = pageData.isLast;
+            nextBtn.addEventListener('click', () => fetchAndDisplayFavorites(currentPage + 1));
+            paginationDiv.appendChild(nextBtn);
+        }
+    });
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', async function() {
+
+        let currentDate = new Date();
+        let allEvents = [];
+        let selectedLessonId = null;
+
+        // [수정] 특정 월의 이벤트를 불러오는 함수
+        async function loadEventsForMonth(year, month) {
+            try {
+                // [수정] 새로운 API 엔드포인트 호출
+                const response = await fetch(`/api/schedules/monthly?year=${year}&month=${month}`);
+                if (!response.ok) {
+                    throw new Error('스케줄을 불러오는데 실패했습니다.');
+                }
+                allEvents = await response.json();
+                renderCalendar(); // [수정] 데이터 로딩 후 캘린더를 다시 그립니다.
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        // --- DOM 요소 선택 ---
+        const calendarHeader = document.querySelector(".calendar-header");
+        const calendarGrid = document.querySelector(".calendar-grid");
+        const prevBtn = document.getElementById("prev-month");
+        const nextBtn = document.getElementById("next-month");
+        const modalOverlay = document.getElementById("schedule-modal-overlay");
+        const modalDate = document.getElementById("modal-date");
+        const closeModalBtn = document.getElementById("close-modal-btn");
+        const scheduleList = document.querySelector("#schedule-list ul");
+        const noScheduleMsg = document.getElementById("no-schedule-msg");
+
+        const memoContainer = document.getElementById("memo-container");
+        const memoDisplayArea = document.getElementById("memo-display-area");
+        const savedMemoText = document.getElementById("saved-memo-text");
+        const editMemoBtn = document.getElementById("edit-memo-btn");
+        const deleteMemoBtn = document.getElementById("delete-memo-btn");
+        const memoInputArea = document.getElementById("memo-input-area");
+        const memoInput = document.getElementById("memo-input");
+        const saveMemoBtn = document.getElementById("save-memo-btn");
+
+        // --- 함수 정의 ---
+        const getEventsForDate = (dateStr) => allEvents.filter(event =>
+            event.lessonTime && event.lessonTime.startsWith(dateStr)
+        );
+        const formatTime = (dateTimeStr) => new Date(dateTimeStr).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit', hour12: true });
+        const getDisplayName = (event) => `${event.tutor.name} (${event.tutor.id})`;
+
+        const tutorColorCache = {};
+        const colorPalette = [
+            { bg: '#fecaca', text: '#991b1b' }, { bg: '#fed7aa', text: '#9a3412' },
+            { bg: '#fde68a', text: '#92400e' }, { bg: '#bbf7d0', text: '#166534' },
+            { bg: '#a7f3d0', text: '#047857' }, { bg: '#bae6fd', text: '#0c4a6e' },
+            { bg: '#c7d2fe', text: '#3730a3' }, { bg: '#fbcfe8', text: '#9d2449' },
+            { bg: '#e9d5ff', text: '#581c87' }
+        ];
+        function getTutorColor(tutorName) {
+            if (!tutorColorCache[tutorName]) {
+                let hash = 0;
+                for (let i = 0; i < tutorName.length; i++) { hash = tutorName.charCodeAt(i) + ((hash << 5) - hash); }
+                tutorColorCache[tutorName] = colorPalette[Math.abs(hash % colorPalette.length)];
+            }
+            return tutorColorCache[tutorName];
+        }
+
+        function openModal(dateStr) {
+            selectedLessonId = null;
+            const [y, m, d] = dateStr.split("-");
+            modalDate.textContent = `${y}년 ${m}월 ${d}일`;
+            renderModalList(dateStr);
+            memoContainer.classList.add('hidden');
+            modalOverlay.style.display = 'flex';
+        }
+
+        function renderModalList(dateStr) {
+            scheduleList.innerHTML = '';
+            const events = getEventsForDate(dateStr).sort((a, b) => new Date(a.lessonTime) - new Date(b.lessonTime));
+            if (events.length > 0) {
+                noScheduleMsg.classList.add('hidden');
+                events.forEach(ev => {
+                    const li = document.createElement('li');
+                    li.dataset.lessonId = ev.id;
+
+                    // [추가] 취소 가능 여부 확인 로직
+                    const lessonTime = new Date(ev.lessonTime);
+                    const now = new Date();
+                    const threeHoursBefore = new Date(lessonTime.getTime() - 3 * 60 * 60 * 1000);
+                    const isCancellable = ev.status === 'approved' && now < threeHoursBefore;
+
+                    let cancelButtonHtml = '';
+                    if (isCancellable) {
+                        cancelButtonHtml = `<button class="btn-cancel-lesson" data-slot-id="${ev.id}">${i18n.cancelButton}</button>`;
+                    }
+
+                    // [추가] 상태 텍스트와 클래스를 결정하는 로직
+                    let statusText = '';
+                    let statusClass = '';
+                    switch (ev.status) {
+                        case 'approved':
+                            statusText = '승인됨';
+                            statusClass = 'status-approved';
+                            break;
+                        case 'pending':
+                            statusText = '신청중';
+                            statusClass = 'status-pending';
+                            break;
+                        case 'completed':
+                            statusText = '수업완료';
+                            statusClass = 'status-completed';
+                            break;
+                    }
+
+                    li.innerHTML = `
+                        <span>${formatTime(ev.lessonTime)} - ${getDisplayName(ev)}</span>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span class="schedule-status ${statusClass}">${statusText}</span>
+                            ${cancelButtonHtml}
+                        </div>
+                    `;
+
+                    scheduleList.appendChild(li);
+                });
+            } else {
+                noScheduleMsg.classList.remove('hidden');
+            }
+        }
+
+        // [추가] 취소 버튼 클릭 이벤트 위임
+        scheduleList.addEventListener('click', function(e) {
+            if (e.target.classList.contains('btn-cancel-lesson')) {
+                const slotId = e.target.dataset.slotId;
+                if (confirm(i18n.cancelConfirm)) {
+                    cancelLesson(slotId, e.target);
+                }
+            }
+        });
+
+        // [추가] 수업 취소 fetch 함수
+        async function cancelLesson(slotId, buttonElement) {
+            try {
+                const response = await fetch(`/api/schedules/${slotId}`, { method: 'DELETE' });
+                const message = await response.text();
+                if (!response.ok) throw new Error(message);
+
+                alert(message);
+                buttonElement.closest('li').remove(); // 모달에서 항목 제거
+                // 캘린더 데이터 다시 로드하여 뷰 업데이트
+                loadEventsForMonth(currentDate.getFullYear(), currentDate.getMonth() + 1);
+            } catch (error) {
+                alert('오류: ' + error.message);
+            }
+        }
+
+        function updateMemoUI() {
+            if (!selectedLessonId) {
+                memoContainer.classList.add('hidden');
+                return;
+            }
+            const event = allEvents.find(ev => ev.id === selectedLessonId);
+            if (!event) return;
+
+            memoContainer.classList.remove('hidden');
+            if (event.memoStudent) {
+                savedMemoText.innerText = event.memoStudent;
+                memoDisplayArea.classList.remove('hidden');
+                memoInputArea.classList.add('hidden');
+            } else {
+                memoInput.value = '';
+                memoDisplayArea.classList.add('hidden');
+                memoInputArea.classList.remove('hidden');
+            }
+        }
+
+        async function saveMemoToDB(lessonId, memoContent) {
+            try {
+                const response = await fetch(`/api/schedules/${lessonId}/memo/student`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ memo: memoContent })
+                });
+                if (!response.ok) throw new Error('메모 저장에 실패했습니다.');
+
+                const event = allEvents.find(ev => ev.id === lessonId);
+                if (event) event.memoStudent = memoContent;
+                alert('메모가 저장되었습니다.');
+            } catch (error) {
+                console.error('메모 저장 오류:', error);
+                alert(error.message);
+            }
+        }
+
+        // --- 이벤트 리스너 ---
+        prevBtn.addEventListener('click', () => {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            loadEventsForMonth(currentDate.getFullYear(), currentDate.getMonth() + 1);
+        });
+        nextBtn.addEventListener('click', () => {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            loadEventsForMonth(currentDate.getFullYear(), currentDate.getMonth() + 1);
+        });
+        calendarGrid.addEventListener('click', (e) => {
+            const day = e.target.closest('.calendar-day:not(.other-month)');
+            if (day) openModal(day.dataset.date);
+        });
+
+        closeModalBtn.addEventListener('click', () => modalOverlay.style.display = 'none');
+        modalOverlay.addEventListener('click', e => { if (e.target === modalOverlay) modalOverlay.style.display = 'none'; });
+
+        scheduleList.addEventListener('click', function(e) {
+            const li = e.target.closest('li');
+            if (li) {
+                const lessonId = parseInt(li.dataset.lessonId);
+                const isAlreadySelected = li.classList.contains('selected');
+                scheduleList.querySelectorAll('li').forEach(item => item.classList.remove('selected'));
+                if (isAlreadySelected) {
+                    selectedLessonId = null;
+                } else {
+                    li.classList.add('selected');
+                    selectedLessonId = lessonId;
+                }
+                updateMemoUI();
+            }
+        });
+
+        saveMemoBtn.addEventListener('click', async function() {
+            if (selectedLessonId) {
+                await saveMemoToDB(selectedLessonId, memoInput.value);
+                updateMemoUI();
+            }
+        });
+
+        editMemoBtn.addEventListener('click', function() {
+            const event = allEvents.find(ev => ev.id === selectedLessonId);
+            if(event) memoInput.value = event.memoStudent;
+            memoDisplayArea.classList.add('hidden');
+            memoInputArea.classList.remove('hidden');
+        });
+
+        deleteMemoBtn.addEventListener('click', async function() {
+            if (selectedLessonId) {
+                await saveMemoToDB(selectedLessonId, '');
+                const li = scheduleList.querySelector(`li[data-lesson-id="${selectedLessonId}"]`);
+                if(li) li.classList.remove('selected');
+                selectedLessonId = null;
+                updateMemoUI();
+            }
+        });
+
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            calendarHeader.textContent = `${year}년 ${month + 1}월`;
+            calendarGrid.innerHTML = '';
+            const dayNames = ['일','월','화','수','목','금','토'];
+            dayNames.forEach(name => {
+                const el = document.createElement('div');
+                el.className = 'calendar-day-name';
+                el.textContent = name;
+                calendarGrid.appendChild(el);
+            });
+            const firstDay = new Date(year, month, 1).getDay();
+            const lastDate = new Date(year, month + 1, 0).getDate();
+            const prevLastDate = new Date(year, month, 0).getDate();
+            const todayStr = new Date().toISOString().split('T')[0];
+            for (let i = firstDay; i > 0; i--) {
+                const div = document.createElement('div');
+                div.className = 'calendar-day other-month';
+                div.innerHTML = `<div class="date">${prevLastDate - i + 1}</div>`;
+                calendarGrid.appendChild(div);
+            }
+            for (let i = 1; i <= lastDate; i++) {
+                const div = document.createElement('div');
+                const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+                div.className = 'calendar-day';
+                if (dateStr === todayStr) div.classList.add('today');
+                div.dataset.date = dateStr;
+                div.innerHTML = `<div class="date">${i}</div><div class="events-wrapper"></div>`;
+                const events = getEventsForDate(dateStr).sort((a,b) => new Date(a.lessonTime) - new Date(b.lessonTime));
+                const wrapper = div.querySelector('.events-wrapper');
+
+                events.slice(0,2).forEach(e => {
+                    const ev = document.createElement('div');
+                    ev.className = 'event-bar';
+
+                    // [추가] 스케줄 상태에 따라 클래스 추가
+                    if (e.status === 'completed') {
+                        ev.classList.add('completed');
+                    } else if (e.status === 'pending') {
+                        ev.classList.add('pending');
+                    }
+
+                    ev.textContent = `${formatTime(e.lessonTime)} ${getDisplayName(e)}`;
+
+                    // [수정] approved 상태일 때만 색상 적용
+                    if (e.status === 'approved') {
+                        const color = getTutorColor(e.tutor.name);
+                        ev.style.backgroundColor = color.bg;
+                        ev.style.color = color.text;
+                    }
+
+                    wrapper.appendChild(ev);
+                });
+
+                if(events.length>2) wrapper.innerHTML += `<div class="more-indicator">+${events.length-2}</div>`;
+                calendarGrid.appendChild(div);
+            }
+            const nextDays = (7 - (firstDay + lastDate) % 7) % 7;
+            for(let i=1;i<=nextDays;i++){
+                const div = document.createElement('div');
+                div.className='calendar-day other-month';
+                div.innerHTML=`<div class="date">${i}</div>`;
+                calendarGrid.appendChild(div);
+            }
+        }
+
+        // --- 초기화 ---
+        loadEventsForMonth(currentDate.getFullYear(), currentDate.getMonth() + 1);
+    });
+</script>
+<!-- 리뷰 관련 로직 -->
+<script th:if="${lessonToReviewId != null}" th:inline="javascript">
+    /*
+     * 컨트롤러가 "lessonToReviewId" 값을 모델에 담아 보냈을 경우에만
+     * 이 스크립트 블록이 화면에 렌더링됩니다.
+     */
+    document.addEventListener('DOMContentLoaded', function() {
+        const lessonId = /*[[${lessonToReviewId}]]*/ null;
+        const message = "최근에 완료한 수업이 있습니다. 지금 바로 튜터를 평가하시겠습니까?";
+
+        if (confirm(message)) {
+            // "확인"을 누르면 리뷰 작성 페이지로 이동합니다.
+            window.location.href = '/review/write/' + lessonId;
+        }
+    });
+</script>
+
+</body>
+</html>
+

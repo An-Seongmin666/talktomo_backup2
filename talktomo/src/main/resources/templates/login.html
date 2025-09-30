@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:lang="${#locale.language}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{login.title}">로그인 - Talktomo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/login.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: guestHeaderSimple}"></div>
+
+<div class="login-container">
+    <div class="login-card">
+        <div class="card-header">
+            <a th:href="@{/}" class="logo">Talktomo</a>
+        </div>
+        <h2 class="card-title" th:text="#{login.header}">로그인</h2>
+
+        <div id="login-error-message" class="alert-error" style="display: none; color: red; text-align: center; margin-bottom: 1rem;"></div>
+
+        <form th:action="@{/login}" method="post" id="loginForm">
+            <div class="form-group">
+                <label class="form-label" for="username" th:text="#{login.form.label.id}">아이디</label>
+                <input class="form-input" id="username" name="id" type="text" th:placeholder="#{login.form.placeholder.id}" required>
+            </div>
+            <div class="form-group password-group">
+                <label class="form-label" for="password" th:text="#{login.form.label.password}">비밀번호</label>
+                <input class="form-input" id="password" name="password" type="password" th:placeholder="#{login.form.placeholder.password}" required>
+            </div>
+            <button class="btn btn-primary" type="submit" th:text="#{login.button.submit}">로그인</button>
+        </form>
+
+        <p class="signup-link">
+            <span th:text="#{login.link.joinPrompt}">계정이 없으신가요?</span>
+            <a th:href="@{/join}" th:text="#{login.link.join}">회원가입</a>
+        </p>
+    </div>
+</div>
+<script th:inline="javascript">
+    /*
+    /*<![CDATA[*/
+    document.addEventListener('DOMContentLoaded', function() {
+        // [추가] Thymeleaf 인라인 기능을 통해 서버로부터 다국어 메시지를 전달받습니다.
+        const loginErrorMessage = /*[[#{login.error.default}]]*/ '아이디 또는 비밀번호 오류 입니다.';
+        const networkErrorMessage = /*[[#{login.error.network}]]*/ '로그인 중 오류가 발생했습니다.';
+
+        const loginForm = document.getElementById('loginForm');
+        const errorMessageDiv = document.getElementById('login-error-message');
+
+        loginForm.addEventListener('submit', async function(event) {
+            event.preventDefault();
+            errorMessageDiv.style.display = 'none';
+            errorMessageDiv.textContent = '';
+
+            const formData = new FormData(loginForm);
+            const data = new URLSearchParams(formData);
+
+            try {
+                const response = await fetch(loginForm.action, {
+                    method: 'POST',
+                    body: data,
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    }
+                });
+
+                if (response.url.includes('?error')) {
+                    // [수정] 하드코딩된 메시지 대신, 위에서 선언한 변수를 사용합니다.
+                    errorMessageDiv.textContent = loginErrorMessage;
+                    errorMessageDiv.style.display = 'block';
+                } else {
+                    window.location.href = '/';
+                }
+            } catch (error) {
+                console.error('Login request failed:', error);
+                // [수정] 하드코딩된 메시지 대신, 위에서 선언한 변수를 사용합니다.
+                errorMessageDiv.textContent = networkErrorMessage;
+                errorMessageDiv.style.display = 'block';
+            }
+        });
+    });
+    /*]]>*/*/
+</script>
+</body>
+</html>

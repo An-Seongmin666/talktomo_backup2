@@ -1,0 +1,86 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '3.5.5'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+bootRun {
+	jvmArgs = ["-Duser.timezone=Asia/Seoul"]
+}
+
+group = 'net.datasa.b1102'
+version = '0.0.1-SNAPSHOT'
+description = 'Project : Talktomo'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(17)
+	}
+}
+
+configurations {
+	compileOnly {
+		extendsFrom annotationProcessor
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+	implementation 'org.thymeleaf.extras:thymeleaf-extras-springsecurity6'
+	compileOnly 'org.projectlombok:lombok'
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+	runtimeOnly 'com.mysql:mysql-connector-j'
+	annotationProcessor 'org.projectlombok:lombok'
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.springframework.security:spring-security-test'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	implementation 'net.coobird:thumbnailator:0.4.20'
+	// AWS S3 SDK 추가
+	implementation platform('software.amazon.awssdk:bom:2.20.25') // AWS SDK 버전 관리를 위한 BOM
+	implementation 'software.amazon.awssdk:s3'                   // S3 클라이언트
+	// asm0918추가 캐시 기능 사용을 위한 의존성
+	implementation 'org.springframework.boot:spring-boot-starter-cache'
+	// asm0924 결제 모듈 테스트 시뮬레이션 Stripe 라이브러리
+	implementation 'com.stripe:stripe-java:25.10.0'
+
+	implementation 'software.amazon.awssdk:s3:2.20.0'
+	implementation 'software.amazon.awssdk:core:2.20.0'
+
+	// Spring Boot Web
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+
+	// Spring WebSocket
+	implementation 'org.springframework.boot:spring-boot-starter-websocket'
+
+	// Jackson (JSON)
+	implementation 'com.fasterxml.jackson.core:jackson-databind'
+
+	// Lombok
+	compileOnly 'org.projectlombok:lombok:1.18.30'
+	annotationProcessor 'org.projectlombok:lombok:1.18.30'
+
+	// 테스트
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+
+	testImplementation 'junit:junit:4.13.2'
+
+// Jakarta WebSocket API (Spring Boot 3.x 호환)
+	implementation 'jakarta.websocket:jakarta.websocket-api:2.1.1'
+
+
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile) {
+	options.compilerArgs = ['-parameters']
+}

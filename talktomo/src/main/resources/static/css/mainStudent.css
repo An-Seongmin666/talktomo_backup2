@@ -1,0 +1,453 @@
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #f8f9fa; color: #212529; }
+        a { text-decoration: none; color: inherit; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+        .dashboard-grid { display: grid; grid-template-columns: 1fr; gap: 2rem; }
+        @media (min-width: 1024px) { .dashboard-grid { grid-template-columns: 2fr 1fr; } }
+        .welcome-header { margin-bottom: 2rem; }
+        .welcome-header h1 { font-size: 2rem; font-weight: 700; }
+        .quick-actions { display: flex; gap: 1rem; margin-top: 1rem; }
+        .btn { display: inline-block; padding: 0.6rem 1.2rem; border-radius: 0.5rem; font-weight: 600; text-align: center; border: none; cursor: pointer; transition: all 0.3s; }
+        .btn-primary { background-color: #ec4899; color: white; }
+        .btn-primary:hover { background-color: #d83785; }
+        .btn-secondary { background-color: #f3f4f6; color: #374151; }
+        .btn-secondary:hover { background-color: #e5e7eb; }
+        .card { background-color: #fff; padding: 1.5rem; border-radius: 0.75rem; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .card-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+        .notifications-container { margin-bottom: 2rem; }
+        .notification { padding: 1rem; border-radius: 0.5rem; border-left-width: 4px; display: flex; align-items: center; gap: 1rem; }
+        .notification.success { background-color: #f0fdf4; border-color: #22c55e; color: #15803d; }
+        .card-title .controls { display: flex; align-items: center; gap: 0.5rem; }
+        .card-title .controls button { background: none; border: none; cursor: pointer; font-size: 1rem; color: #6b7280; transition: color 0.2s; }
+        .card-title .controls button:hover { color: #ec4899; }
+        .calendar-header { font-size: 1.2rem; font-weight: 700; width: 150px; text-align: center; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); border-left: 1px solid #e5e7eb; }
+        .calendar-day-name { text-align: center; padding: 0.75rem 0; font-size: 0.875rem; font-weight: 600; color: #6b7280; border-top: 1px solid #e5e7eb; border-right: 1px solid #e5e7eb; background-color: #f9fafb; }
+        .calendar-day { border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; height: 120px; padding: 0.5rem; display: flex; flex-direction: column; gap: 4px; cursor: pointer; transition: background-color 0.2s; overflow: hidden; }
+        .calendar-day:not(.other-month):hover { background-color: #fce7f3; }
+        .calendar-day.other-month { background-color: #f9fafb; color: #9ca3af; cursor: default; }
+        .calendar-day .date { font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; }
+        .calendar-day.today .date { color: #fff; background-color: #ec4899; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+        .events-wrapper { overflow: hidden; }
+        .event-bar { height: 20px; font-size: 0.8rem; padding: 2px 8px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-weight: 500; }
+        .more-indicator { font-size: 0.8rem; color: #6b7280; font-weight: 500; margin-top: 2px; padding-left: 4px; }
+        .favorite-tutor-list { display: flex; flex-direction: column; gap: 1.5rem; }
+        .favorite-tutor-item { display: flex; align-items: center; gap: 1rem; }
+        .favorite-tutor-item img { width: 3rem; height: 3rem; border-radius: 50%; }
+        .favorite-tutor-item .name { font-weight: 700; }
+        .favorite-tutor-item .specialty { font-size: 0.875rem; color: #6b7280; }
+        /* [수정] 모달 오버레이 */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content { background-color: #fff; padding: 1.5rem 2rem; border-radius: 0.75rem; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 90%; max-width: 500px; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e7eb; padding-bottom: 1rem; margin-bottom: 1rem; }
+        #modal-date { font-size: 1.25rem; font-weight: 700; }
+        .close-btn { background: none; border: none; font-size: 2rem; line-height: 1; color: #6b7280; cursor: pointer; transition: color 0.2s; }
+        .close-btn:hover { color: #111827; }
+        #schedule-list ul { list-style-type: none; display: flex; flex-direction: column; gap: 0.75rem; max-height: 200px; overflow-y: auto; padding-right: 10px; }
+        .hidden { display: none !important; }
+        #no-schedule-msg { color: #6b7280; text-align: center; padding: 1rem 0; }
+        #schedule-list li {
+            background-color: #f9fafb; padding: 0.75rem 1rem; border-radius: 0.5rem;
+            border-left: 4px solid #ec4899; color: #374151;
+            display: flex; justify-content: space-between; align-items: center;
+            cursor: pointer;
+        }
+        .delete-btn {
+            background: none; border: none; color: #9ca3af; cursor: pointer; font-size: 1rem;
+            transition: color 0.2s; padding: 0.25rem; z-index: 2;
+        }
+        .delete-btn:hover { color: #ef4444; }
+        .modal-actions { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #e5e7eb; }
+        #add-schedule-form { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+        #add-schedule-form input {
+            border: 1px solid #d1d5db; border-radius: 0.5rem; padding: 0.5rem 0.75rem;
+            flex-grow: 1;
+        }
+        #add-schedule-form input[type="time"] { flex-grow: 0; }
+        #confirm-modal-content { max-width: 350px; }
+        #confirm-msg { text-align: center; margin-bottom: 1.5rem; font-size: 1.1rem; }
+        #confirm-actions { display: flex; justify-content: center; gap: 1rem; }
+
+        #schedule-list li.selected {
+            background-color: #fce7f3;
+            border-left-color: #be185d;
+        }
+
+        #memo-container { margin-top: 1rem; }
+        #memo-display-area { padding: 0.75rem; background-color: #f9fafb; border-radius: 0.5rem; }
+        #saved-memo-text { white-space: pre-wrap; word-break: break-word; }
+        #memo-display-actions { margin-top: 0.75rem; text-align: right; }
+        #memo-display-actions button { font-size: 0.875rem; padding: 0.3rem 0.8rem; }
+        #memo-input-area label { font-weight: 600; margin-bottom: 0.5rem; display: block; }
+        #memo-input-area textarea {
+            width: 100%; border: 1px solid #d1d5db; border-radius: 0.5rem;
+            padding: 0.75rem; min-height: 80px; resize: vertical;
+        }
+        #save-memo-btn { width: 100%; margin-top: 0.5rem; }
+
+        /* -- 최근 수강한 수업 목록 스타일 시작 -- */
+        .lesson-history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .empty-history {
+            text-align: center;
+            color: #6c757d;
+            padding: 1rem 0;
+        }
+
+        .lesson-history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .lesson-history-item:last-child {
+            border-bottom: none;
+        }
+
+        .lesson-info .lesson-tutor {
+            font-weight: 600;
+            color: #343a40;
+        }
+
+        .lesson-info .lesson-date {
+            font-size: 0.875rem;
+            color: #6c757d;
+        }
+
+        .lesson-actions .btn-sm {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.8rem;
+            white-space: nowrap; /* 버튼 텍스트가 줄바꿈되지 않도록 설정 */
+        }
+
+        .lesson-actions .days-left {
+            font-weight: normal;
+            /* 버튼 색상에 따라 잘 보이도록 수정 */
+        }
+
+        .btn-primary .days-left {
+            color: rgba(255, 255, 255, 0.8);
+        }
+        .btn-secondary .days-left {
+            color: #495057;
+        }
+
+        .lesson-actions .text-muted {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+        /* -- 최근 수강한 수업 목록 스타일 끝 -- */
+
+        /* [추가] 스케줄 상태별 스타일 */
+        .event-bar.completed {
+            background-color: #d1d5db; /* 회색 배경 */
+            color: #4b5563;
+            border: 1px solid #9ca3af;
+        }
+
+        .event-bar.pending {
+            background-color: #ffffff; /* 흰색 배경 */
+            color: #6b7280;
+            border: 2px dotted #9ca3af; /* 회색 점선 테두리 */
+        }
+
+        /* [추가] 모달 내 스케줄 리스트 아이템 스타일 */
+        #schedule-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* [추가] 상태 표시 배지 기본 스타일 */
+        .schedule-status {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            flex-shrink: 0; /* 글자가 길어져도 줄어들지 않도록 설정 */
+            margin-left: 10px;
+        }
+
+        /* [추가] 상태별 배지 스타일 */
+        .status-approved {
+            background-color: #fce7f3; /* 기존 이벤트 바와 유사한 색상 */
+            color: #be185d;
+        }
+
+        .status-completed {
+            background-color: #e5e7eb; /* 회색 */
+            color: #4b5563;
+        }
+
+        .status-pending {
+            background-color: #ffffff;
+            color: #6b7280;
+            border: 2px dotted #9ca3af; /* 회색 점선 */
+        }
+
+        /* [추가] 오늘 예정된 수업 카드 스타일 */
+        .today-lessons-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem; /* 카드 사이 간격 */
+        }
+
+        .lesson-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #f9fafb;
+            padding: 1.25rem;
+            border-radius: 0.75rem;
+            border: 1px solid #e5e7eb;
+            transition: box-shadow 0.2s, border-color 0.2s;
+        }
+
+        .lesson-card:hover {
+            border-color: #c7d2fe;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        .lesson-card .tutor-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .lesson-card .tutor-profile-thumb {
+            width: 40px;  /* 썸네일 크기 조정 */
+            height: 40px; /* 썸네일 크기 조정 */
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .lesson-card .tutor-details p {
+            margin: 0;
+        }
+
+        .lesson-card .tutor-name {
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .lesson-card .lesson-time {
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+
+        .btn-classroom {
+            padding: 0.6rem 1.5rem;
+            border-radius: 9999px; /* pill shape */
+            font-weight: 700;
+            font-size: 0.9rem;
+            flex-shrink: 0; /* 버튼 크기 유지 */
+        }
+
+        .btn-enter {
+            background-color: #ec4899;
+            color: white;
+        }
+
+        /* [추가] 모달 오버레이 */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: none; /* 평소엔 숨김 */
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        /* [수정] 모달 콘텐츠 (최대 높이 및 내부 레이아웃 수정) */
+        .favorites-modal-content {
+            background-color: #f8f9fa;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            width: 90%;
+            max-width: min(800px, 90vw); /* 👈 이 부분을 수정했습니다. */
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        /* [수정] 모달 헤더 */
+        .favorites-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e5e7eb;
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+            flex-shrink: 0; /* 헤더는 줄어들지 않도록 설정 */
+        }
+        .favorites-modal-header h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        .favorites-modal-header .close-btn {
+            font-size: 2rem;
+            font-weight: 300;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+
+        /* [수정] 모달 바디 (스크롤 및 패딩 추가) */
+        #favorite-tutors-content {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: grid; /* flex를 grid로 변경 */
+            grid-template-columns: repeat(2, 1fr); /* 2개의 동일한 너비의 열을 생성 */
+            gap: 1.5rem; /* 카드 사이의 간격 */
+            padding-right: 1rem;
+            margin-right: -1rem;
+        }
+
+        /* [추가] search.html의 튜터 카드 스타일 (디자인 통일) */
+        .tutor-card {
+            background-color: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #e5e7eb;
+        }
+        .tutor-card-main {
+            padding: 1.5rem;
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+        .tutor-image {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+        .tutor-details {
+            flex-grow: 1;
+        }
+        .tutor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .tutor-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+        .tutor-rating {
+            display: flex;
+            align-items: center;
+            color: #f59e0b;
+            font-weight: 700;
+        }
+        .tutor-rating i {
+            margin-right: 0.25rem;
+        }
+        .tutor-intro {
+            padding: 0 1.5rem 1.5rem;
+            color: #4b5563;
+            font-size: 0.9rem;
+            flex-grow: 1;
+        }
+        .tutor-card-footer {
+            background-color: #f9fafb;
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #e5e7eb;
+        }
+        .tutor-price {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #ec4899;
+        }
+        .btn-profile {
+            background-color: #ec4899;
+            color: #fff;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        /* [수정] 페이징 스타일 (flex-shrink 추가) */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding-top: 1.5rem;
+            margin-top: 1.5rem;
+            border-top: 1px solid #e5e7eb;
+            flex-shrink: 0; /* 페이지네이션은 줄어들지 않도록 설정 */
+        }
+        .pagination button {
+            background-color: #fff;
+            border: 1px solid #dee2e6;
+            color: #ec4899;
+            padding: 0.5rem 1rem;
+            margin: 0 0.25rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+        .pagination button:hover {
+            background-color: #fce7f3;
+        }
+        .pagination button:disabled {
+            color: #6c757d;
+            cursor: not-allowed;
+            background-color: #e9ecef;
+        }
+        .pagination button.active {
+            background-color: #ec4899;
+            color: white;
+            border-color: #ec4899;
+        }
+
+        /* [추가] 수업 취소 버튼 스타일 */
+        .btn-cancel-lesson {
+            background-color: #f1f5f9;
+            color: #64748b;
+            border: 1px solid #e2e8f0;
+            padding: 4px 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-cancel-lesson:hover {
+            background-color: #ef4444;
+            color: #fff;
+            border-color: #ef4444;
+        }
+
+        @media (max-width: 768px) {
+            #favorite-tutors-content {
+                grid-template-columns: 1fr; /* 열을 1개로 변경 */
+            }
+    </style>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>수업 가능 시간 관리 - Talktomo</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/mainTutor.css}">
+
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js'></script>
+
+    <style>
+        /* 기존 스타일은 유지 */
+        body { background-color: #f8f9fa; }
+        .container { max-width: 900px; margin-top: 2rem; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .page-header h1 { font-size: 1.75rem; font-weight: 700; }
+
+        /* ✅ FullCalendar 커스텀 스타일 */
+        #calendar {
+            background-color: #ffffff;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        /* 툴바 버튼 스타일 */
+        .fc-button-primary {
+            background-color: #ec4899 !important;
+            border-color: #ec4899 !important;
+        }
+        .fc-button-primary:hover {
+            background-color: #db2777 !important;
+            border-color: #db2777 !important;
+        }
+        /* 오늘 날짜 스타일 */
+        .fc-day-today {
+            background-color: #fdf2f8 !important;
+        }
+        /* 스케줄이 있는 날짜 배경색 */
+        .fc-day.has-events {
+            background-color: #fce7f3;
+            cursor: pointer;
+        }
+        .fc-day.has-events:hover {
+            background-color: #fbcfe8;
+        }
+        /* 비활성화된 날짜 */
+        .fc-day-disabled {
+            background-color: #f9fafb !important;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: loggedInHeader}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <h1>수업 가능 시간 관리</h1>
+        <a th:href="@{/}" class="btn btn-secondary">돌아가기</a>
+    </div>
+
+    <div id='calendar'></div>
+</main>
+
+<div id="schedule-modal-overlay" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modal-date"></h3>
+            <button id="close-modal-btn" class="close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p class="modal-instruction">수업 가능한 시간대를 모두 선택해주세요. (1시간 단위)</p>
+            <div id="time-slot-grid" class="time-slot-grid"></div>
+        </div>
+        <div class="modal-footer">
+            <button id="cancel-btn" class="btn btn-secondary">취소</button>
+            <button id="save-schedule-btn" class="btn btn-primary">스케줄 저장</button>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function() {
+        // --- 1. 데이터 및 DOM 요소 준비 ---
+        const calendarEl = document.getElementById('calendar');
+        const modalOverlay = document.getElementById('schedule-modal-overlay');
+        const modalDate = document.getElementById('modal-date');
+        const timeSlotGrid = document.getElementById("time-slot-grid");
+        const closeModalBtn = document.getElementById("close-modal-btn");
+        const saveScheduleBtn = document.getElementById("save-schedule-btn");
+        const cancelBtn = document.getElementById("cancel-btn");
+
+        // Thymeleaf로부터 받은 모든 스케줄 데이터를 JS 변수로 저장
+        const allScheduledEvents = /*[[${allScheduledEvents}]]*/ [];
+        // Thymeleaf를 통해 현재 언어 설정을 JS 변수로 가져옵니다.
+        const currentLang = /*[[${#locale.getLanguage()}]]*/ 'ko'; // 기본값은 'ko'
+
+        // --- 2. FullCalendar 설정 ---
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth', // 기본 월 달력 뷰
+            locale: currentLang,
+
+            // 헤더 툴바 설정 (이전/다음, 오늘, 타이틀)
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: null
+            },
+
+            // 오늘부터 60일까지만 날짜를 활성화
+            validRange: {
+                start: new Date().toISOString().split('T')[0], // 오늘
+                end: new Date(new Date().setDate(new Date().getDate() + 61)).toISOString().split('T')[0] // 60일 후
+            },
+
+            // 날짜 클릭 이벤트 핸들러
+            dateClick: function(info) {
+                // '오늘' 날짜를 'YYYY-MM-DD' 형식의 문자열로 가져옵니다.
+                const todayStr = new Date().toISOString().split('T')[0];
+
+                // 클릭된 날짜가 오늘과 같은지 확인합니다.
+                if (info.dateStr === todayStr) {
+                    alert('당일 수업 가능 스케쥴은 수정이 불가능합니다.');
+                    return; // 모달창을 열지 않고 함수를 종료합니다.
+                }
+
+                // 비활성화된 날짜는 클릭해도 반응하지 않음
+                if (info.dayEl.classList.contains('fc-day-disabled')) {
+                    return;
+                }
+
+                // 오늘이 아닌 경우에만 모달창을 엽니다.
+                openModal(info.dateStr);
+            },
+
+            // 각 날짜 셀이 렌더링된 후 호출되는 콜백
+            dayCellDidMount: function(info) {
+                const dateStr = info.dateStr;
+                const hasEvents = allScheduledEvents.some(event => event.lessonTime.startsWith(dateStr));
+                if (hasEvents) {
+                    info.el.classList.add('has-events');
+                }
+            }
+        });
+
+        // 캘린더 렌더링
+        calendar.render();
+
+        // --- 3. 모달 관련 함수 (기존 로직 재사용) ---
+        async function openModal(dateStr) {
+            const [y, m, d] = dateStr.split("-");
+            modalDate.textContent = `${y}년 ${m}월 ${d}일 스케줄 설정`;
+            timeSlotGrid.innerHTML = '';
+
+            // 0시부터 23시까지 시간 버튼 생성
+            for (let i = 0; i < 24; i++) {
+                const timeBtn = document.createElement('button');
+                timeBtn.className = 'time-slot-btn';
+                timeBtn.dataset.hour = i;
+                timeBtn.textContent = `${String(i).padStart(2, '0')}:00`;
+                timeSlotGrid.appendChild(timeBtn);
+            }
+
+            // 서버에서 해당 날짜의 스케줄을 비동기(fetch)로 조회
+            try {
+                const response = await fetch(`/api/schedule/slots?date=${dateStr}`);
+                if (!response.ok) throw new Error('스케줄 조회 실패');
+                const registeredSlots = await response.json();
+
+                // 조회된 스케줄이 있으면 버튼을 'active' 상태로 만듦
+                registeredSlots.forEach(hour => {
+                    const btn = timeSlotGrid.querySelector(`[data-hour='${hour}']`);
+                    if(btn) btn.classList.add('active');
+                });
+            } catch (error) {
+                console.error('등록된 스케줄을 가져오는 데 실패했습니다:', error);
+                alert('기존 스케줄을 불러오는 데 실패했습니다.');
+            }
+
+            modalOverlay.dataset.currentDate = dateStr;
+            modalOverlay.style.display = "flex";
+        }
+
+        const closeModal = () => {
+            modalOverlay.style.display = "none";
+            modalOverlay.dataset.currentDate = '';
+        };
+
+        async function saveSchedule() {
+            const date = modalOverlay.dataset.currentDate;
+            if (!date) return;
+
+            const selectedHours = Array.from(timeSlotGrid.querySelectorAll('.time-slot-btn.active'))
+                                       .map(btn => parseInt(btn.dataset.hour, 10));
+
+            if (!confirm(`${date}에 총 ${selectedHours.length}개의 시간을 등록하시겠습니까?`)) return;
+
+            try {
+                const response = await fetch('/api/schedule/slots', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ date: date, hours: selectedHours })
+                });
+                if (!response.ok) throw new Error((await response.text()) || '서버 오류');
+
+                alert('스케줄이 성공적으로 저장되었습니다.');
+                window.location.reload(); // 저장 후 최신 데이터를 반영하기 위해 페이지 새로고침
+            } catch (error) {
+                console.error('스케줄 저장 실패:', error);
+                alert(`오류가 발생했습니다: ${error.message}`);
+            }
+        }
+
+        // --- 4. 이벤트 리스너 연결 ---
+        timeSlotGrid.addEventListener('click', (e) => {
+            if (e.target.classList.contains('time-slot-btn')) {
+                e.target.classList.toggle('active');
+            }
+        });
+
+        closeModalBtn.addEventListener("click", closeModal);
+        cancelBtn.addEventListener("click", closeModal);
+        saveScheduleBtn.addEventListener("click", saveSchedule);
+        modalOverlay.addEventListener("click", (e) => {
+            if (e.target === modalOverlay) closeModal();
+        });
+    });
+</script>
+
+</body>
+</html>

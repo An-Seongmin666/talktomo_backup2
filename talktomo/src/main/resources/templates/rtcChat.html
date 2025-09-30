@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>TalkTomo</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Noto Sans KR', sans-serif; }
+
+    #remoteStreamDiv {
+    display: flex;
+    justify-content: center;  /* 가로 가운데 */
+    align-items: center;      /* 세로 가운데 */
+    height: 100%;             /* 부모 높이 맞추기 */
+    width: 100%;              /* 부모 너비 맞추기 */
+    background-color: black;  /* 빈 공간은 검정 처리 (선택 사항) */
+  }
+
+  #remoteStreamDiv video {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;  /* 화면 비율 유지 */
+      border-radius: 12px;  /* 모서리 둥글게 (선택 사항) */
+  }
+  </style>
+
+  <!-- 웹소캣 연결에 필요한 라이브러리 선언 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.5.1/sockjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+
+
+</head>
+
+<body class="bg-gray-900 text-white">
+<!-- 필요 데이터 전달-->
+<div id="lessonData"
+     th:data-slot-id="${slotId}"
+     th:data-username="${user.name}"
+     th:data-lesson-time="${#temporals.format(lessonTime, 'yyyy-MM-dd''T''HH:mm:ss')}"
+     style="display:none;">
+</div>
+
+<div class="w-full h-screen flex flex-col p-4">
+  <div class="flex-grow grid grid-cols-4 grid-rows-3 gap-4">
+    <!-- 상대 화면 -->
+    <div class="col-span-3 row-span-3 bg-black rounded-lg relative overflow-hidden">
+      <div id="remoteStreamDiv" class="w-full h-full object-contain"></div>
+      <div class="absolute bottom-4 left-4 bg-black bg-opacity-50 px-3 py-1 rounded-lg" id="otherName"></div>
+    </div>
+    <!-- Sidebar -->
+    <div class="col-span-1 row-span-3 flex flex-col gap-4">
+
+      <!-- 내 화면 -->
+      <div class="bg-black rounded-lg relative overflow-hidden flex-shrink-0">
+        <video id="localStream" autoplay playsinline muted controls class="w-full h-full object-cover"></video>
+        <div class="absolute bottom-2 left-2 bg-black bg-opacity-50 px-2 py-1 rounded"><span th:text="${user.name}"></span>(나)</div>
+      </div>
+      <!-- Chat -->
+      <div class="bg-gray-800 rounded-lg flex flex-col flex-grow p-4">
+        <h3 class="font-bold mb-4">채팅</h3>
+        <div class="flex-grow space-y-4 overflow-y-auto text-sm max-h-[200px]" id="chatLog">
+          <!-- 채팅 메시지가 여기에 추가됩니다 -->
+        </div>
+        <div class="mt-4 flex">
+          <textarea class="flex-grow bg-gray-700 p-2 rounded-l-lg focus:outline-none" id="message" placeholder="메시지 입력..."></textarea>
+          <button class="bg-pink-500 p-2 rounded-r-lg" id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Controls -->
+  <div class="flex-shrink-0 flex justify-between items-center bg-gray-800 rounded-lg p-4 mt-4">
+    <div class="font-bold" id="timer">남은 시간: 00:00</div>
+    <div class="flex space-x-6">
+      <button class="text-2xl w-12 h-12 rounded-full bg-gray-700 hover:bg-gray-600" id="micBtn"><i class="fas fa-microphone-slash"></i></button>
+      <button class="text-2xl w-12 h-12 rounded-full bg-gray-700 hover:bg-gray-600" id="vidBtn"><i class="fas fa-video-slash"></i></button>
+      <button class="text-2xl w-12 h-12 rounded-full bg-gray-700 hover:bg-gray-600" id="shareScreenBtn"><i class="fas fa-desktop"></i></button>
+      <a href="/" class="text-2xl w-16 h-12 flex items-center justify-center rounded-full bg-red-600 hover:bg-red-700" id="closeCall"><i class="fas fa-phone-slash"></i></a>
+    </div>
+    <div><button class="text-xl" id="tempEndBtn"><i class="fas fa-cog"></i></button></div>
+  </div>
+</div>
+
+<!-- 종료 알림 -->
+<div id="toastContainer" class="fixed bottom-4 right-4 space-y-2 z-50"></div>
+
+</div>
+<!-- webRTC 연결을 위한 js  -->
+<script th:src="@{/jquery/chatConfig.js}"></script>
+<script th:src="@{/jquery/peerConfig.js}"></script>
+<script th:src="@{/jquery/setTime.js}"></script>
+
+</body>
+</html>

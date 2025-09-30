@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{join.title}">회원가입 - Talktomo</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/joinCommon.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .hidden { display: none; }
+
+        .user-type-selector {
+            display: flex;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .user-type-selector .toggle-label {
+            flex: 1;
+            text-align: center;
+            padding: 12px 16px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #4b5563;
+            background-color: #ffffff;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .user-type-selector .toggle-label:first-of-type {
+            border-right: 1px solid #d1d5db;
+        }
+
+        .user-type-selector input[type="radio"] {
+            display: none;
+        }
+
+        .user-type-selector input[type="radio"]:checked + .toggle-label {
+            background-color: #ec4899;
+            color: #ffffff;
+            border-color: #ec4899;
+        }
+
+        .jpy-estimate {
+            display: none;
+            margin-left: 8px;
+            font-weight: normal;
+            font-size: 0.9em;
+            color: #6b7280;
+        }
+
+        .range-slider-container {
+            position: relative;
+            height: 20px;
+            display: flex;
+            align-items: center;
+        }
+        .range-slider-container .slider-background {
+            position: absolute;
+            width: 100%;
+            height: 5px;
+            background-color: #e5e7eb;
+            border-radius: 5px;
+            z-index: 1;
+        }
+        .range-slider-container .slider-track {
+            position: absolute;
+            height: 5px;
+            background-color: #ec4899;
+            border-radius: 5px;
+            z-index: 2;
+            left: var(--from-percent, 0%);
+            right: var(--to-percent, 0%);
+        }
+        .range-slider-container input[type="range"] {
+            position: absolute;
+            width: 100%;
+            top: -7px;
+            -webkit-appearance: none;
+            background: transparent;
+            pointer-events: none;
+            z-index: 3;
+        }
+        .range-slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            pointer-events: auto;
+            width: 20px;
+            height: 20px;
+            background-color: #ec4899;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 0 5px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/header :: guestHeaderSimple}"></div>
+
+<div class="register-container">
+    <div class="register-card">
+        <div class="card-header">
+            <a th:href="@{/}" class="logo">Talktomo</a>
+        </div>
+        <h2 class="card-title" th:text="#{join.header}">회원가입</h2>
+
+        <div th:if="${errorMessage}" style="color: red; text-align: center; margin-bottom: 1rem;">
+            <p th:text="${errorMessage}"></p>
+        </div>
+
+        <form id="joinForm" th:action="@{/join}" method="post" enctype="multipart/form-data">
+
+            <div class="form-group"><label class="form-label" th:text="#{join.form.label.userId}">아이디</label>
+                <input class="form-input" type="text" name="userId" id="userId" required>
+                <p id="idCheckResult" style="font-size: 0.8rem; margin-top: 5px;"></p></div>
+            <div class="form-group">
+                <label class="form-label" th:text="#{join.form.label.password}">비밀번호</label>
+                <input class="form-input" type="password" name="password" id="password" required>
+            </div>
+            <div class="form-group"><label class="form-label" th:text="#{join.form.label.email}">이메일</label><input class="form-input" type="email" name="email" required></div>
+            <div class="form-group">
+                <label class="form-label" th:text="#{join.form.label.name}">이름</label>
+                <input class="form-input" type="text" name="name" id="name" required>
+            </div>
+            <div class="form-group"><label class="form-label" th:text="#{join.form.label.gender}">성별</label>
+                <div class="gender-group">
+                    <label><input type="radio" name="gender" value="male" required><span th:text="#{join.form.gender.male}">남성</span></label>
+                    <label><input type="radio" name="gender" value="female"><span th:text="#{join.form.gender.female}">여성</span></label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" th:text="#{join.form.label.userRole}">가입 유형</label>
+                <div class="user-type-selector">
+                    <input type="radio" name="userRole" value="student" id="roleStudent" checked>
+                    <label for="roleStudent" class="toggle-label" th:text="#{join.form.userRole.student}">학생</label>
+
+                    <input type="radio" name="userRole" value="tutor" id="roleTutor">
+                    <label for="roleTutor" class="toggle-label" th:text="#{join.form.userRole.tutor}">튜터</label>
+                </div>
+            </div>
+
+
+            <div id="studentFields">
+                <div class="form-group"><label class="form-label" th:text="#{join.student.label.language}">학습하고 싶은 언어</label>
+                    <select class="form-input" name="studentLanguage"><option value="JP" th:text="#{join.student.language.jp}">일본어</option><option value="KR" th:text="#{join.student.language.kr}">한국어</option></select>
+                </div>
+                <div class="form-group"><label class="form-label" th:text="#{join.student.label.languageOther}">다른 언어 가능 튜터 선호</label>
+                    <div class="gender-group">
+                        <label><input type="radio" name="languageOther" value="true"><span th:text="#{join.student.option.yes}">네</span></label>
+                        <label><input type="radio" name="languageOther" value="false" checked><span th:text="#{join.student.option.no}">아니오</span></label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" th:text="#{join.student.label.budget}">희망 수업료 (시간당)</label>
+                    <div class="budget-group">
+                        <div class="budget-values" style="display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: bold;">
+                            <span><output id="bottomValue" th:text="'0' + #{join.currency.unit}">0원</output><span id="bottomValueJpy" class="jpy-estimate"></span></span>
+                            <span><output id="topValue" th:text="'100,000' + #{join.currency.unit}">100,000원</output><span id="topValueJpy" class="jpy-estimate"></span></span>
+                        </div>
+                        <div class="range-slider-container">
+                            <div class="slider-background"></div>
+                            <div class="slider-track"></div>
+                            <input type="range" id="budgetBottom" name="budgetBottom" min="0" max="100000" step="100" value="0">
+                            <input type="range" id="budgetTop" name="budgetTop" min="0" max="100000" step="100" value="100000">
+                        </div>
+                        <div class="budget-inputs" style="display: flex; justify-content: space-between; margin-top: 10px;">
+                            <input type="number" id="budgetBottomInput" class="form-input" min="0" max="100000" step="100" value="0" style="width: 120px;">
+                            <input type="number" id="budgetTopInput" class="form-input" min="0" max="100000" step="100" value="100000" style="width: 120px;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tutorFields" class="hidden">
+                <div class="form-group"><label class="form-label" th:text="#{join.tutor.label.profileImage}">프로필 사진</label><input class="form-input-file" type="file" name="profileImage"></div>
+                <div class="form-group"><label class="form-label" th:text="#{join.tutor.label.certificationFile}">자격 증명 파일</label><input class="form-input-file" type="file" name="certificationFile"></div>
+                <div class="form-group"><label class="form-label" th:text="#{join.tutor.label.language}">주력 언어</label>
+                    <select class="form-input" name="tutorLanguage"><option value="JP" th:text="#{join.student.language.jp}">일본어</option><option value="KR" th:text="#{join.student.language.kr}">한국어</option></select>
+                </div>
+                <div class="form-group"><label class="form-label" th:text="#{join.tutor.label.languageAvailable}">그 외 사용 가능한 언어 유무</label>
+                    <div class="gender-group">
+                        <label><input type="radio" name="languageAvailable" value="true"><span th:text="#{join.tutor.option.available}">있음</span></label>
+                        <label><input type="radio" name="languageAvailable" value="false" checked><span th:text="#{join.tutor.option.notAvailable}">없음</span></label>
+                    </div>
+                </div>
+                <div class="form-group"><label class="form-label" th:text="#{join.tutor.label.introduction}">튜터 소개</label><textarea class="form-input" name="introduction" rows="4"></textarea></div>
+                <div class="form-group">
+                    <label class="form-label" th:text="#{join.tutor.label.budget}">시간당 수업료</label>
+                    <div class="budget-group">
+                        <div class="budget-values" style="text-align: center; margin-bottom: 10px; font-weight: bold;">
+                            <span>
+                                <output id="tutorBudgetDisplay" th:text="'50,000' + #{join.currency.unit}">50,000원</output>
+                                <span id="tutorBudgetDisplayJpy" class="jpy-estimate"></span>
+                            </span>
+                        </div>
+                        <div class="slider-input-group" style="display: flex; align-items: center; gap: 1rem;">
+                            <div class="range-slider-container" style="flex-grow: 1;">
+                                <div class="slider-background"></div>
+                                <div class="slider-track" id="tutorSliderTrack"></div>
+                                <input type="range" id="tutorBudget" name="budget" min="0" max="100000" step="100" value="50000">
+                            </div>
+                            <input type="number" id="tutorBudgetInput" class="form-input" min="0" max="100000" step="100" value="50000" style="width: 120px;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="button-group-single" style="margin-top: 1.5rem;">
+                <button class="btn btn-student" type="submit" style="width:100%;" th:text="#{join.button.submit}">가입하기</button>
+            </div>
+        </form>
+
+        <p class="login-link">
+            <span th:text="#{join.link.loginPrompt}">이미 계정이 있으신가요?</span>
+            <a th:href="@{/login}" th:text="#{join.link.login}">로그인</a>
+        </p>
+    </div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const messages = {
+        idAvailable: /*[[#{join.alert.id.available}]]*/ 'default',
+        idExists: /*[[#{join.alert.id.exists}]]*/ 'default',
+        idError: /*[[#{join.alert.id.error}]]*/ 'default',
+        errorGeneric: /*[[#{join.alert.error.generic}]]*/ 'default',
+        validationLength: /*[[#{join.alert.validation.length}]]*/ 'default',
+        labelUserId: /*[[#{join.form.label.userId}]]*/ 'default',
+        labelPassword: /*[[#{join.form.label.password}]]*/ 'default',
+        labelName: /*[[#{join.form.label.name}]]*/ 'default',
+        currencyUnit: /*[[#{join.currency.unit}]]*/ 'default',
+        jpyEstimate: /*[[#{join.jpy.estimate}]]*/ '(예상)'
+    };
+    /*]]>*/
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const currentLang = document.documentElement.lang;
+      let krwToJpyRate = null;
+
+      async function fetchExchangeRate() {
+          if (currentLang !== 'ja') return;
+          try {
+              const response = await fetch('https://api.frankfurter.app/latest?from=KRW&to=JPY');
+              if (!response.ok) throw new Error('Network response was not ok.');
+              const data = await response.json();
+              if (data && data.rates && data.rates.JPY) {
+                  krwToJpyRate = data.rates.JPY;
+                  document.querySelectorAll('.jpy-estimate').forEach(el => el.style.display = 'inline');
+                  updateStudentBudgetDisplay();
+                  updateTutorBudgetDisplay();
+              }
+          } catch (error) {
+              console.error("환율 정보를 가져오는데 실패했습니다:", error);
+          }
+      }
+
+      function updateStudentBudgetDisplay() {
+          if (!krwToJpyRate) return;
+          const bottomKrw = parseInt(budgetBottom.value);
+          const topKrw = parseInt(budgetTop.value);
+          const bottomJpy = Math.floor(bottomKrw * krwToJpyRate);
+          const topJpy = Math.floor(topKrw * krwToJpyRate);
+          document.getElementById('bottomValueJpy').textContent = ` (${bottomJpy.toLocaleString()}円 ${messages.jpyEstimate})`;
+          document.getElementById('topValueJpy').textContent = ` (${topJpy.toLocaleString()}円 ${messages.jpyEstimate})`;
+      }
+
+      function updateTutorBudgetDisplay() {
+          if (!krwToJpyRate) return;
+          const tutorKrw = parseInt(tutorBudgetSlider.value);
+          const tutorJpy = Math.floor(tutorKrw * krwToJpyRate);
+          document.getElementById('tutorBudgetDisplayJpy').textContent = ` (${tutorJpy.toLocaleString()}円 ${messages.jpyEstimate})`;
+      }
+
+      const studentFields = document.getElementById('studentFields');
+      const tutorFields = document.getElementById('tutorFields');
+      const roleRadios = document.querySelectorAll('input[name="userRole"]');
+      function toggleFields() {
+        if (document.getElementById('roleStudent').checked) {
+          studentFields.classList.remove('hidden');
+          tutorFields.classList.add('hidden');
+        } else {
+          studentFields.classList.add('hidden');
+          tutorFields.classList.remove('hidden');
+        }
+       }
+      roleRadios.forEach(radio => radio.addEventListener('change', toggleFields));
+      toggleFields();
+
+      const userIdInput = document.getElementById('userId');
+      const idCheckResult = document.getElementById('idCheckResult');
+      let debounceTimer;
+       userIdInput.addEventListener('input', function () {
+        const userId = this.value;
+        clearTimeout(debounceTimer);
+        if (!userId) {
+          idCheckResult.textContent = '';
+          return;
+        }
+        debounceTimer = setTimeout(() => {
+          fetch(`/join/checkId?id=${userId}`)
+            .then(response => response.json())
+            .then(data => {
+              idCheckResult.textContent = data.available ? messages.idAvailable : messages.idExists;
+              idCheckResult.style.color = data.available ? 'green' : 'red';
+            })
+            .catch(error => {
+              console.error('ID 중복 확인 중 오류 발생:', error);
+              idCheckResult.textContent = messages.idError;
+              idCheckResult.style.color = 'red';
+            });
+        }, 500);
+      });
+
+      document.getElementById('joinForm').addEventListener('submit', function(event) {
+        const fields = [
+            { id: 'userId', name: messages.labelUserId, min: 3, max: 10 },
+            { id: 'password', name: messages.labelPassword, min: 3, max: 10 },
+            { id: 'name', name: messages.labelName, min: 3, max: 10 }
+        ];
+        for (const field of fields) {
+            const input = document.getElementById(field.id);
+            if (input.value.length < field.min || input.value.length > field.max) {
+                const alertMessage = messages.validationLength
+                                        .replace('{0}', field.name)
+                                        .replace('{1}', field.min)
+                                        .replace('{2}', field.max);
+                alert(alertMessage);
+                event.preventDefault();
+                input.focus();
+                return;
+            }
+        }
+       });
+
+      const budgetBottom = document.getElementById('budgetBottom');
+      const budgetTop = document.getElementById('budgetTop');
+      const budgetBottomInput = document.getElementById('budgetBottomInput');
+      const budgetTopInput = document.getElementById('budgetTopInput');
+      const bottomValueDisplay = document.getElementById('bottomValue');
+      const topValueDisplay = document.getElementById('topValue');
+      const sliderTrack = document.querySelector('.range-slider-container .slider-track');
+      const currencyUnit = messages.currencyUnit;
+
+      function updateSliderTrack() {
+        const minVal = parseInt(budgetBottom.min);
+        const maxVal = parseInt(budgetBottom.max);
+        const fromVal = parseInt(budgetBottom.value);
+        const toVal = parseInt(budgetTop.value);
+
+        const fromPercent = ((fromVal - minVal) / (maxVal - minVal)) * 100;
+        const toPercent = 100 - (((toVal - minVal) / (maxVal - minVal)) * 100);
+
+        sliderTrack.style.left = fromPercent + '%';
+        sliderTrack.style.right = toPercent + '%';
+       }
+
+      budgetBottom.addEventListener('input', function() {
+        if (parseInt(this.value) > parseInt(budgetTop.value)) {
+            this.value = budgetTop.value;
+        }
+        budgetBottomInput.value = this.value;
+        bottomValueDisplay.textContent = parseInt(this.value).toLocaleString() + currencyUnit;
+        updateSliderTrack();
+        updateStudentBudgetDisplay();
+      });
+
+      budgetTop.addEventListener('input', function() {
+        if (parseInt(this.value) < parseInt(budgetBottom.value)) {
+            this.value = budgetBottom.value;
+        }
+        budgetTopInput.value = this.value;
+        topValueDisplay.textContent = parseInt(this.value).toLocaleString() + currencyUnit;
+        updateSliderTrack();
+        updateStudentBudgetDisplay();
+      });
+
+      budgetBottomInput.addEventListener('input', function() {
+          let value = parseInt(this.value) || 0;
+          if (value > parseInt(budgetTop.value)) value = parseInt(budgetTop.value);
+          this.value = value;
+          budgetBottom.value = value;
+          bottomValueDisplay.textContent = value.toLocaleString() + currencyUnit;
+          updateSliderTrack();
+          updateStudentBudgetDisplay();
+      });
+
+      budgetTopInput.addEventListener('input', function() {
+          let value = parseInt(this.value) || 0;
+          if (value < parseInt(budgetBottom.value)) value = parseInt(budgetBottom.value);
+          this.value = value;
+          budgetTop.value = value;
+          topValueDisplay.textContent = value.toLocaleString() + currencyUnit;
+          updateSliderTrack();
+          updateStudentBudgetDisplay();
+      });
+
+      updateSliderTrack();
+
+      const tutorBudgetSlider = document.getElementById('tutorBudget');
+      const tutorBudgetInput = document.getElementById('tutorBudgetInput');
+      const tutorBudgetDisplay = document.getElementById('tutorBudgetDisplay');
+
+      tutorBudgetSlider.addEventListener('input', function() {
+          const value = this.value;
+          tutorBudgetInput.value = value;
+          tutorBudgetDisplay.textContent = parseInt(value).toLocaleString() + currencyUnit;
+          updateTutorBudgetDisplay();
+      });
+
+      tutorBudgetInput.addEventListener('input', function() {
+          let value = parseInt(this.value) || 0;
+          const min = parseInt(tutorBudgetSlider.min);
+          const max = parseInt(tutorBudgetSlider.max);
+          if (value > max) value = max;
+          if (value < min) value = min;
+          this.value = value;
+          tutorBudgetSlider.value = value;
+          tutorBudgetDisplay.textContent = parseInt(value).toLocaleString() + currencyUnit;
+          updateTutorBudgetDisplay();
+      });
+
+      fetchExchangeRate();
+    });
+</script>
+</body>
+</html>

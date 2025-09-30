@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>수업 평가하기 - TutorJP</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            color: #212529;
+        }
+        .container {
+            width: 100%;
+            max-width: 512px;
+            background-color: #fff;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            margin: 1rem;
+            text-align: center;
+        }
+        h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; }
+        p.subtitle { color: #495057; margin-bottom: 2rem; }
+        .profile { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-bottom: 2rem; }
+        .profile img { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; }
+        .profile .name { font-weight: 700; font-size: 1.125rem; }
+        .star-rating { display: flex; justify-content: center; flex-direction: row-reverse; margin-bottom: 1.5rem; }
+        .star-rating input { display: none; }
+        .star-rating label { font-size: 3rem; color: #e0e0e0; cursor: pointer; transition: color 0.2s; }
+        .star-rating input:checked ~ label, .star-rating label:hover, .star-rating label:hover ~ label { color: #f5b301; }
+        .review-textarea { width: 100%; padding: 0.75rem; border: 1px solid #ced4da; border-radius: 0.5rem; margin-bottom: 1.5rem; min-height: 120px; font-family: 'Noto Sans KR', sans-serif; resize: vertical; }
+        .button-group { display: flex; justify-content: center; gap: 1rem; }
+        .btn { display: inline-block; font-weight: 700; padding: 0.75rem 2rem; border-radius: 0.5rem; border: none; cursor: pointer; text-decoration: none; transition: all 0.2s; }
+        .btn-secondary { background-color: #e9ecef; color: #495057; }
+        .btn-primary { background-color: #ec4899; color: #fff; }
+        .hidden { display: none !important; }
+
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: #fff;
+            padding: 2.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+        .modal-content h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.75rem; }
+        .modal-content p { color: #495057; margin-bottom: 2rem; }
+        .modal-buttons { display: flex; justify-content: center; gap: 1rem; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div th:if="${userRoleForReview == 'student'}">
+        <form id="reviewForm" th:action="@{/review/submit/student}" th:object="${reviewDTO}" method="post">
+            <input type="hidden" th:field="*{slotId}" />
+
+            <div id="step-rating">
+                <h1 th:if="${isEditing}">리뷰 수정하기</h1>
+                <h1 th:unless="${isEditing}">수업은 어떠셨나요?</h1>
+                <p class="subtitle" th:text="${#temporals.format(schedule.scheduleSlot.lessonTime, 'yyyy년 MM월 dd일')} + ' 수업'"></p>
+                <div class="profile">
+                    <img th:src="${tutorDetails.profileThumbFileName ?: 'https://placehold.co/60x60/E4A9A8/49243E?text=Tutor'}" alt="Tutor">
+                    <p class="name"><strong th:text="|${schedule.scheduleSlot.tutor.name} (${schedule.scheduleSlot.tutor.userId})|"></strong> 튜터님을 평가해주세요.</p>
+                </div>
+                <div class="star-rating">
+                    <input type="radio" id="tutor_star5" th:field="*{tutorRating}" value="5" required><label for="tutor_star5" title="5점">★</label>
+                    <input type="radio" id="tutor_star4" th:field="*{tutorRating}" value="4"><label for="tutor_star4" title="4점">★</label>
+                    <input type="radio" id="tutor_star3" th:field="*{tutorRating}" value="3"><label for="tutor_star3" title="3점">★</label>
+                    <input type="radio" id="tutor_star2" th:field="*{tutorRating}" value="2"><label for="tutor_star2" title="2점">★</label>
+                    <input type="radio" id="tutor_star1" th:field="*{tutorRating}" value="1"><label for="tutor_star1" title="1점">★</label>
+                </div>
+            </div>
+
+            <div id="step-comment" class="hidden">
+                <h1>리뷰 남기기</h1>
+                <p class="subtitle">소중한 리뷰는 튜터에게 큰 힘이 됩니다!</p>
+                <textarea class="review-textarea" th:field="*{comment}" placeholder="수업에 대한 리뷰를 남겨주세요. (선택 사항)"></textarea>
+            </div>
+
+            <div class="button-group">
+                <a th:href="@{/}" class="btn btn-secondary">취소</a>
+                <button id="submitBtn" class="btn btn-primary" type="button">평점 등록하기</button>
+            </div>
+        </form>
+    </div>
+
+    <div th:if="${userRoleForReview == 'tutor'}">
+        <h1>수고하셨습니다!</h1>
+        <p class="subtitle" th:text="${#temporals.format(schedule.scheduleSlot.lessonTime, 'yyyy년 MM월 dd일')} + ' 수업'"></p>
+        <div class="profile">
+            <img th:src="@{/images/talktomoprofile.png}" width="60" height="60" alt="Student">
+            <p class="name"><strong th:text="|${schedule.student.name} (${schedule.student.userId})|"></strong> 학생을 평가해주세요.</p>
+        </div>
+        <form th:action="@{/review/submit/tutor}" th:object="${reviewDTO}" method="post">
+            <input type="hidden" th:field="*{slotId}" />
+            <div class="star-rating">
+                <input type="radio" id="student_star5" th:field="*{studentRating}" value="5" required><label for="student_star5" title="5점">★</label>
+                <input type="radio" id="student_star4" th:field="*{studentRating}" value="4"><label for="student_star4" title="4점">★</label>
+                <input type="radio" id="student_star3" th:field="*{studentRating}" value="3"><label for="student_star3" title="3점">★</label>
+                <input type="radio" id="student_star2" th:field="*{studentRating}" value="2"><label for="student_star2" title="2점">★</label>
+                <input type="radio" id="student_star1" th:field="*{studentRating}" value="1"><label for="student_star1" title="1점">★</label>
+            </div>
+            <textarea class="review-textarea" th:field="*{feedback}" placeholder="학생에게 전달할 피드백을 작성해주세요. 피드백은 학생에게 쪽지로 전송됩니다. (선택 사항)"></textarea>
+            <div class="button-group">
+                <a th:href="@{/}" class="btn btn-secondary">나중에 하기</a>
+                <button class="btn btn-primary" type="submit">제출하기</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="customConfirmModal" class="modal-backdrop hidden">
+    <div class="modal-content">
+        <h2 id="modalTitle"></h2>
+        <p id="modalText"></p>
+        <div class="modal-buttons">
+            <button id="confirmLaterBtn" class="btn btn-secondary" type="button">나중에 하기</button>
+            <button id="confirmWriteReviewBtn" class="btn btn-primary" type="button">리뷰 남기기</button>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function() {
+        const reviewForm = document.getElementById('reviewForm');
+        if (!reviewForm) return;
+
+        const submitBtn = document.getElementById('submitBtn');
+        const stepRating = document.getElementById('step-rating');
+        const stepComment = document.getElementById('step-comment');
+
+        const customConfirmModal = document.getElementById('customConfirmModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalText = document.getElementById('modalText');
+        const confirmLaterBtn = document.getElementById('confirmLaterBtn');
+        const confirmWriteReviewBtn = document.getElementById('confirmWriteReviewBtn');
+
+        const isEditing = /*[[${isEditing}]]*/ false;
+
+        // ▼▼▼▼▼ [이 부분만 추가하면 됩니다] ▼▼▼▼▼
+        const isRatingSubmitted = /*[[${isRatingSubmitted}]]*/ false;
+
+        // [추가된 로직]
+        // 만약 '수정 모드'가 아니고 '평점만 등록된 상태'라면, 바로 리뷰 작성 단계로 넘어갑니다.
+        if (isRatingSubmitted && !isEditing) {
+            stepRating.classList.add('hidden');    // 별점 창 숨기기
+            stepComment.classList.remove('hidden'); // 리뷰 창 보여주기
+
+            submitBtn.textContent = '리뷰 제출하기'; // 버튼 텍스트 변경
+            submitBtn.type = 'submit';             // 버튼 타입을 '제출'로 변경
+
+            // 버튼에 '폼 제출' 이벤트 리스너를 새로 할당
+            submitBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                reviewForm.submit();
+            });
+            return; // 이후 로직은 실행하지 않도록 여기서 종료
+        }
+        // ▲▲▲▲▲ [여기까지 추가] ▲▲▲▲▲
+
+        if (isEditing) {
+            stepRating.classList.remove('hidden');
+            stepComment.classList.remove('hidden');
+            submitBtn.textContent = '수정 완료';
+            submitBtn.type = 'submit';
+
+            submitBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                reviewForm.submit();
+            });
+            return;
+        }
+
+        submitBtn.addEventListener('click', function() {
+            const ratingInput = reviewForm.querySelector('input[name="tutorRating"]:checked');
+            if (!ratingInput) {
+                alert('평점을 선택해주세요!');
+                return;
+            }
+
+            const ratingValue = ratingInput.value;
+            const slotIdValue = reviewForm.querySelector('input[name="slotId"]').value;
+
+            fetch('/review/submit/rating', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    slotId: slotIdValue,
+                    tutorRating: ratingValue
+                })
+            })
+            .then(response => {
+                if (!response.ok) { throw new Error('서버 오류'); }
+                return response.text();
+            })
+            .then(message => {
+                modalTitle.textContent = message;
+                modalText.textContent = "수업에 대한 상세 리뷰도 남기시겠습니까?";
+                customConfirmModal.classList.remove('hidden');
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('평점 등록에 실패했습니다. 다시 시도해주세요.');
+            });
+        });
+
+        confirmLaterBtn.addEventListener('click', function() {
+            window.location.href = '/';
+        });
+
+        confirmWriteReviewBtn.addEventListener('click', function() {
+            customConfirmModal.classList.add('hidden');
+            stepRating.classList.add('hidden');
+            stepComment.classList.remove('hidden');
+
+            submitBtn.textContent = '리뷰 제출하기';
+            submitBtn.type = 'submit';
+
+            const newSubmitBtn = submitBtn.cloneNode(true);
+            submitBtn.parentNode.replaceChild(newSubmitBtn, submitBtn);
+
+            newSubmitBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                reviewForm.submit();
+            });
+        });
+    });
+</script>
+
+</body>
+</html>

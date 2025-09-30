@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:lang="${#locale.language}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{mypage.title}">마이페이지 - Talktomo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #f3f4f6; color: #1f2937; }
+        .container { width: 100%; margin: auto; padding: 0 24px; }
+        .mypage-grid { display: grid; gap: 32px; }
+        .sidebar-menu { background-color: #ffffff; padding: 16px; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .sidebar-menu ul { list-style: none; padding: 0; margin: 0; }
+        .tab-link { display: flex; align-items: center; padding: 12px; border-radius: 8px; transition: background-color 0.2s; }
+        .tab-link:hover { background-color: #f3f4f6; }
+        .tab-link.active { font-weight: 700; background-color: #fce7f3; color: #be185d; }
+        .tab-link i { width: 24px; margin-right: 8px; }
+        .delete-account-link { color: #ef4444; }
+        .delete-account-link:hover { background-color: #fee2e2; }
+        .tab-content { display: none; background-color: #ffffff; padding: 24px; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .tab-content.active { display: block; }
+        .tab-content h2 { font-size: 1.5rem; font-weight: 700; margin-bottom: 24px; }
+        .profile-form-grid { display: grid; gap: 24px; }
+        .form-group label { font-weight: 600; display: block; margin-bottom: 4px; }
+        .form-input, .form-select, .form-textarea { width: 100%; max-width: 300px; padding: 8px; border: 1px solid #d1d5db; border-radius: 8px; }
+        .form-actions { margin-top: 24px; text-align: right; }
+        .btn-save { background-color: #ec4899; color: #ffffff; font-weight: 700; padding: 8px 24px; border-radius: 8px; transition: background-color 0.2s; border: none; cursor: pointer; }
+        .btn-save:hover { background-color: #db2777; }
+        .gender-group { display: flex; align-items: center; }
+        .gender-group label { margin-right: 15px; }
+
+        .jpy-estimate {
+            display: none;
+            margin-left: 8px;
+            font-weight: normal;
+            font-size: 0.9em;
+            color: #6b7280;
+        }
+
+        .range-slider-container {
+            position: relative;
+            height: 20px;
+            display: flex;
+            align-items: center;
+        }
+        .range-slider-container .slider-background {
+            position: absolute;
+            width: 100%;
+            height: 5px;
+            background-color: #e5e7eb;
+            border-radius: 5px;
+            z-index: 1;
+        }
+        .range-slider-container .slider-track {
+            position: absolute;
+            height: 5px;
+            background-color: #ec4899;
+            border-radius: 5px;
+            z-index: 2;
+        }
+        .range-slider-container input[type="range"] {
+            position: absolute;
+            width: 100%;
+            top: -7px;
+            -webkit-appearance: none;
+            background: transparent;
+            pointer-events: none;
+            z-index: 3;
+        }
+        .range-slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            pointer-events: auto;
+            width: 20px;
+            height: 20px;
+            background-color: #ec4899;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 0 5px rgba(0,0,0,0.2);
+        }
+
+        /* ▼▼▼▼▼ [추가] 토글 토큰 UI 스타일 ▼▼▼▼▼ */
+        .toggle-token-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-top: 5px;
+        }
+        .toggle-token input[type="checkbox"] {
+            display: none;
+        }
+        .toggle-token label {
+            display: inline-block;
+            padding: 6px 14px;
+            border: 1px solid #d1d5db;
+            border-radius: 20px;
+            font-weight: 500;
+            color: #4b5563;
+            background-color: #f9fafb;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+        .toggle-token input[type="checkbox"]:checked + label {
+            background-color: #ec4899;
+            color: #ffffff;
+            border-color: #ec4899;
+        }
+        /* ▲▲▲▲▲ [추가] 토글 토큰 UI 스타일 ▲▲▲▲▲ */
+
+        @media (min-width: 1024px) {
+            .mypage-grid { grid-template-columns: repeat(4, 1fr); }
+            .sidebar-column { grid-column: span 1; }
+            .content-column { grid-column: span 3; }
+        }
+
+        /* 결제/수익 정보 카드 스타일 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background-color: #ffffff;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            border-left: 5px solid #ec4899;
+        }
+        .stat-card .label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #4b5563;
+            margin-bottom: 0.5rem;
+        }
+        .stat-card .value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #1f2937;
+        }
+    </style>
+</head>
+<body>
+<div sec:authorize="isAuthenticated()" th:replace="~{fragments/header :: loggedInHeader}"></div>
+<main class="container" style="padding-top: 48px;">
+    <h1 style="font-size: 1.875rem; font-weight: 700; margin-bottom: 32px;" th:text="#{mypage.header}">마이페이지</h1>
+    <div class="mypage-grid">
+        <div class="sidebar-column">
+            <div class="sidebar-menu">
+                <ul>
+                    <li><a href="#profile" class="tab-link active" th:text="#{mypage.menu.profile}"><i class="fas fa-user-circle"></i> 프로필 관리</a></li>
+                    <li><a th:href="@{/leave}" class="tab-link delete-account-link" th:text="#{mypage.menu.leave}"><i class="fas fa-sign-out-alt"></i> 회원 탈퇴</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="content-column">
+            <!-- [추가] 결제/수익 정보 표시 UI -->
+            <div th:if="${paymentSummary != null}">
+                <!-- 학생용 -->
+                <div class="stats-grid" sec:authorize="hasAuthority('student')">
+                    <div class="stat-card">
+                        <p class="label" th:text="#{mypage.stats.student.total}">총 결제 금액</p>
+                        <p class="value" th:text="|₩ ${#numbers.formatInteger(paymentSummary.totalAmount, 0, 'COMMA')}|">₩ 0</p>
+                    </div>
+                    <div class="stat-card">
+                        <p class="label" th:text="#{mypage.stats.student.month}">이번 달 결제 금액</p>
+                        <p class="value" th:text="|₩ ${#numbers.formatInteger(paymentSummary.thisMonthAmount, 0, 'COMMA')}|">₩ 0</p>
+                    </div>
+                </div>
+                <!-- 튜터용 -->
+                <div class="stats-grid" sec:authorize="hasAuthority('tutor')">
+                    <div class="stat-card">
+                        <p class="label" th:text="#{mypage.stats.tutor.total}">총 수익</p>
+                        <p class="value" th:text="|₩ ${#numbers.formatInteger(paymentSummary.totalAmount, 0, 'COMMA')}|">₩ 0</p>
+                    </div>
+                    <div class="stat-card">
+                        <p class="label" th:text="#{mypage.stats.tutor.month}">이번 달 수익</p>
+                        <p class="value" th:text="|₩ ${#numbers.formatInteger(paymentSummary.thisMonthAmount, 0, 'COMMA')}|">₩ 0</p>
+                    </div>
+                </div>
+            </div>
+            <!-- 정보 수정 -->
+            <div id="student-profile" class="tab-content active" sec:authorize="hasAuthority('student')" th:object="${userProfile}">
+                <h2 th:text="#{mypage.student.title}">내 정보 수정 (학생)</h2>
+                <form id="studentUpdateForm">
+                    <input type="hidden" name="userId" th:value="*{userId}">
+                    <div class="profile-form-grid">
+                        <div class="form-group"><label th:text="#{mypage.form.label.newPassword}">새 비밀번호</label><input type="password" name="password" class="form-input" th:placeholder="#{mypage.form.placeholder.newPassword}"></div>
+                        <div class="form-group"><label th:text="#{mypage.form.label.email}">이메일</label><input type="email" name="email" class="form-input" th:value="*{email}" required></div>
+                        <div class="form-group"><label th:text="#{mypage.form.label.name}">이름</label><input type="text" name="name" class="form-input" th:value="*{name}" required></div>
+                        <div class="form-group"><label th:text="#{mypage.form.label.gender}">성별</label>
+                            <div class="gender-group">
+                                <label><input type="radio" name="gender" value="male" th:checked="*{gender == 'male'}" required><span th:text="#{mypage.form.gender.male}">남성</span></label>
+                                <label><input type="radio" name="gender" value="female" th:checked="*{gender == 'female'}"><span th:text="#{mypage.form.gender.female}">여성</span></label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-save" th:text="#{mypage.button.save}">저장하기</button>
+                    </div>
+                </form>
+            </div>
+
+            <div id="tutor-profile" class="tab-content active" sec:authorize="hasAuthority('tutor')" th:object="${userProfile}">
+                <h2 th:text="#{mypage.tutor.title}">내 정보 수정 (튜터)</h2>
+                <form id="tutorUpdateForm" enctype="multipart/form-data">
+                    <input type="hidden" name="tutorId" th:value="*{userId}">
+
+                    <div class="profile-form-grid">
+                        <div class="form-group"><label th:text="#{mypage.form.label.newPassword}">새 비밀번호</label><input type="password" name="password" class="form-input" th:placeholder="#{mypage.form.placeholder.newPassword}"></div>
+                        <div class="form-group"><label th:text="#{mypage.form.label.email}">이메일</label><input type="email" name="email" class="form-input" th:value="*{email}" required></div>
+                        <div class="form-group"><label th:text="#{mypage.form.label.name}">이름</label><input type="text" name="name" class="form-input" th:value="*{name}" required></div>
+                        <div class="form-group"><label th:text="#{mypage.form.label.gender}">성별</label>
+                            <div class="gender-group">
+                                <label><input type="radio" name="gender" value="male" th:checked="*{gender == 'male'}" required><span th:text="#{mypage.form.gender.male}">남성</span></label>
+                                <label><input type="radio" name="gender" value="female" th:checked="*{gender == 'female'}"><span th:text="#{mypage.form.gender.female}">여성</span></label>
+                            </div>
+                        </div>
+
+                        <div class="form-group"><label th:text="#{mypage.tutor.label.profileImage}">프로필 사진 변경</label><input type="file" name="profileImage" class="form-input"></div>
+                        <div class="form-group"><label th:text="#{mypage.tutor.label.certificationFile}">자격 증명 파일 변경</label><input type="file" name="certificationFile" class="form-input"></div>
+                        <div class="form-group"><label th:text="#{mypage.tutor.label.mainLanguage}">주력 언어</label>
+                            <select name="language" class="form-select">
+                                <option value="KR" th:selected="*{tutorLanguage == 'KR'}" th:text="#{mypage.tutor.language.kr}">한국어</option>
+                                <option value="JP" th:selected="*{tutorLanguage == 'JP'}" th:text="#{mypage.tutor.language.jp}">일본어</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label th:text="#{mypage.tutor.label.otherLanguage}">그 외 사용 가능 언어</label>
+                            <div class="gender-group">
+                                <label><input type="radio" name="languageAvailable" value="true" th:checked="*{languageAvailable}" required><span th:text="#{mypage.tutor.option.available}">있음</span></label>
+                                <label><input type="radio" name="languageAvailable" value="false" th:checked="*{!languageAvailable}"><span th:text="#{mypage.tutor.option.notAvailable}">없음</span></label>
+                            </div>
+                        </div>
+                        <div class="form-group" style="grid-column: 1 / -1;"><label th:text="#{mypage.tutor.label.introduction}">튜터 소개</label>
+                            <textarea name="introduction" class="form-input" rows="4" th:text="*{introduction}" required></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" th:text="#{mypage.tutor.label.budget}">시간당 수업료</label>
+                            <div class="budget-group">
+                                <div style="text-align: center; margin-bottom: 10px; font-weight: bold;">
+                                    <span>
+                                        <output id="mypageTutorBudgetDisplay" th:text="*{budget != null ? #numbers.formatInteger(budget, 0, 'COMMA') : 0} + #{join.currency.unit}"></output>
+                                        <span id="mypageTutorBudgetDisplayJpy" class="jpy-estimate"></span>
+                                    </span>
+                                </div>
+                                <div class="slider-input-group" style="display: flex; align-items: center; gap: 1rem;">
+                                    <div class="range-slider-container" style="flex-grow: 1;">
+                                        <div class="slider-background"></div>
+                                        <div class="slider-track" id="mypageTutorSliderTrack"></div>
+                                        <input type="range" id="mypageTutorBudget" name="budget" min="0" max="100000" step="100" th:value="*{budget != null ? budget : 0}">
+                                    </div>
+                                    <input type="number" id="mypageTutorBudgetInput" class="form-input" min="0" max="100000" step="100" th:value="*{budget != null ? budget : 0}" style="width: 120px;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr style="margin: 24px 0;">
+
+                    <div class="profile-form-grid">
+                        <!-- ▼▼▼▼▼ [수정] 토글 토큰 UI를 위한 컨테이너로 변경 ▼▼▼▼▼ -->
+                        <div class="form-group"><label th:text="#{mypage.tutor.label.goal}">수업 목표 (goal)</label><div class="toggle-token-group" id="tutor-goal"></div></div>
+                        <div class="form-group"><label th:text="#{mypage.tutor.label.subject}">수업 주제 (subject)</label><div class="toggle-token-group" id="tutor-subject"></div></div>
+                        <div class="form-group"><label th:text="#{mypage.tutor.label.level}">수업 레벨 (level)</label><div class="toggle-token-group" id="tutor-level"></div></div>
+                        <!-- ▲▲▲▲▲ [수정] 토글 토큰 UI를 위한 컨테이너로 변경 ▲▲▲▲▲ -->
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-save" th:text="#{mypage.button.requestEdit}">수정 요청</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    // ▼▼▼▼▼ [수정] 스크립트에서 사용할 국제화 메시지 및 코드 데이터 추가 ▼▼▼▼▼
+    const allCodes = /*[[${codes}]]*/ {};
+    const i18nMessages = {
+        passwordLength: /*[[#{mypage.alert.password.length}]]*/,
+        nameLength: /*[[#{mypage.alert.name.length}]]*/,
+        studentSuccess: /*[[#{mypage.alert.student.success}]]*/,
+        tutorSuccess: /*[[#{mypage.alert.tutor.success}]]*/,
+        error: /*[[#{mypage.alert.error}]]*/,
+        unknownError: /*[[#{mypage.alert.error.unknown}]]*/,
+        currencyUnit: /*[[#{join.currency.unit}]]*/,
+        jpyEstimate: /*[[#{join.jpy.estimate}]]*/,
+        code: {
+            goal: {
+                G00: /*[[#{mypage.code.goal.G00}]]*/, G01: /*[[#{mypage.code.goal.G01}]]*/,
+                G02: /*[[#{mypage.code.goal.G02}]]*/, G03: /*[[#{mypage.code.goal.G03}]]*/
+            },
+            subject: {
+                S00: /*[[#{mypage.code.subject.S00}]]*/, S01: /*[[#{mypage.code.subject.S01}]]*/,
+                S02: /*[[#{mypage.code.subject.S02}]]*/, S03: /*[[#{mypage.code.subject.S03}]]*/
+            },
+            level: {
+                L00: /*[[#{mypage.code.level.L00}]]*/, L01: /*[[#{mypage.code.level.L01}]]*/,
+                L02: /*[[#{mypage.code.level.L02}]]*/, L03: /*[[#{mypage.code.level.L03}]]*/
+            }
+        }
+    };
+     // ▲▲▲▲▲ [수정] 스크립트에서 사용할 국제화 메시지 및 코드 데이터 추가 ▲▲▲▲▲
+    /*]]>*/
+</script>
+<script th:inline="javascript">
+    $(function () {
+        const myInfos = /*[[${myInfos}]]*/ [];
+
+        // ▼▼▼▼▼ [수정] populateCheckboxes 함수를 토글 토큰 생성 로직으로 변경 ▼▼▼▼▼
+        function populateToggleTokens(containerId, groupName, items) {
+            const container = $('#' + containerId);
+            if (!items) return;
+
+            items.forEach(item => {
+                const tokenWrapper = $('<div>').addClass('toggle-token');
+                const checkboxId = `info-${groupName}-${item.codeDetail}`;
+                const checkbox = $('<input>')
+                    .attr('type', 'checkbox')
+                    .attr('id', checkboxId)
+                    .attr('name', `info-${groupName}`)
+                    .val(item.codeDetail);
+
+                // 국제화된 텍스트를 i18nMessages 객체에서 가져옵니다.
+                const labelText = i18nMessages.code[groupName][item.codeDetail] || item.name;
+
+                const label = $('<label>')
+                    .attr('for', checkboxId)
+                    .text(labelText);
+
+                tokenWrapper.append(checkbox).append(label);
+                container.append(tokenWrapper);
+            });
+        }
+        // ▲▲▲▲▲ [수정] populateCheckboxes 함수를 토글 토큰 생성 로직으로 변경 ▲▲▲▲▲
+
+        function checkSelectedInfos() {
+            const selectedInfoSet = new Set();
+            myInfos.forEach(info => {
+                 selectedInfoSet.add(info.codeGroup + "-" + info.codeDetail);
+            });
+
+            $('input[type="checkbox"]').each(function() {
+                const input = $(this);
+                const nameParts = input.attr('name').split('-');
+                if (nameParts.length < 2) return;
+
+                const groupName = nameParts[1];
+                const detailValue = input.val();
+
+                if (selectedInfoSet.has(groupName + "-" + detailValue)) {
+                    input.prop('checked', true);
+                }
+            });
+        }
+
+        if ($('#tutor-profile').length) {
+            // ▼▼▼▼▼ [수정] 새로운 함수 호출 ▼▼▼▼▼
+            populateToggleTokens('tutor-goal', 'goal', allCodes.goal);
+            populateToggleTokens('tutor-subject', 'subject', allCodes.subject);
+            populateToggleTokens('tutor-level', 'level', allCodes.level);
+            // ▲▲▲▲▲ [수정] 새로운 함수 호출 ▲▲▲▲▲
+            checkSelectedInfos();
+        }
+
+        const currentLang = document.documentElement.lang;
+        let krwToJpyRate = null;
+
+        async function fetchExchangeRate() {
+            if (currentLang !== 'ja' || !$('#tutor-profile').length) return;
+            try {
+                const response = await fetch('https://api.frankfurter.app/latest?from=KRW&to=JPY');
+                if (!response.ok) return;
+                const data = await response.json();
+                if (data && data.rates && data.rates.JPY) {
+                    krwToJpyRate = data.rates.JPY;
+                    $('#mypageTutorBudgetDisplayJpy').show();
+                    updateTutorBudgetDisplay();
+                }
+            } catch (error) {
+                console.error("환율 정보를 가져오는데 실패했습니다:", error);
+            }
+        }
+
+        function updateTutorBudgetDisplay() {
+            if (!krwToJpyRate) return;
+            const tutorKrw = parseInt($('#mypageTutorBudget').val());
+            const tutorJpy = Math.floor(tutorKrw * krwToJpyRate);
+            $('#mypageTutorBudgetDisplayJpy').text(` (${tutorJpy.toLocaleString()}円 ${i18nMessages.jpyEstimate})`);
+        }
+
+        function updateTutorSliderTrack() {
+            const $slider = $('#mypageTutorBudget');
+            const $track = $('#mypageTutorSliderTrack');
+            const minVal = parseInt($slider.attr('min'));
+            const maxVal = parseInt($slider.attr('max'));
+            const currentVal = parseInt($slider.val());
+            const percent = ((currentVal - minVal) / (maxVal - minVal)) * 100;
+
+            $track.css({
+                'left': '0%',
+                'right': (100 - percent) + '%'
+            });
+        }
+
+        if ($('#tutor-profile').length) {
+            const $slider = $('#mypageTutorBudget');
+            const $input = $('#mypageTutorBudgetInput');
+            const $display = $('#mypageTutorBudgetDisplay');
+
+            $slider.on('input', function() {
+                const value = $(this).val();
+                $input.val(value);
+                $display.text(parseInt(value).toLocaleString() + i18nMessages.currencyUnit);
+                updateTutorSliderTrack();
+                updateTutorBudgetDisplay();
+            });
+
+            $input.on('input', function() {
+                let value = parseInt($(this).val()) || 0;
+                const min = parseInt($slider.attr('min'));
+                const max = parseInt($slider.attr('max'));
+                if (value > max) value = max;
+                if (value < min) value = min;
+                $(this).val(value);
+                $slider.val(value);
+                $display.text(value.toLocaleString() + i18nMessages.currencyUnit);
+                updateTutorSliderTrack();
+                updateTutorBudgetDisplay();
+            });
+
+            fetchExchangeRate();
+            updateTutorSliderTrack();
+        }
+
+        $('#studentUpdateForm').on('submit', function(e) {
+            e.preventDefault();
+            const studentPassword = $(this).find('input[name="password"]').val();
+            const studentName = $(this).find('input[name="name"]').val();
+
+            if (studentPassword && (studentPassword.length < 3 || studentPassword.length > 10)) {
+                alert(i18nMessages.passwordLength);
+                $(this).find('input[name="password"]').focus();
+                return;
+            }
+
+            if (studentName.length < 3 || studentName.length > 10) {
+                alert(i18nMessages.nameLength);
+                $(this).find('input[name="name"]').focus();
+                return;
+            }
+
+            const userId = $(this).find('input[name="userId"]').val();
+            const userDTO = {
+                userId: userId,
+                password: studentPassword,
+                email: $(this).find('input[name="email"]').val(),
+                name: studentName,
+                gender: $(this).find('input[name="gender"]:checked').val()
+            };
+
+            $.ajax({
+                url: '/mypage/user',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(userDTO)
+            })
+            .done(() => {
+                alert(i18nMessages.studentSuccess);
+                window.location.href = '/';
+            })
+            .fail(err => alert(i18nMessages.error + (err.responseJSON ? err.responseJSON.error : i18nMessages.unknownError)));
+        });
+
+        $('#tutorUpdateForm').on('submit', function(e) {
+            e.preventDefault();
+            const tutorPassword = $(this).find('input[name="password"]').val();
+            const tutorName = $(this).find('input[name="name"]').val();
+
+            if (tutorPassword && (tutorPassword.length < 3 || tutorPassword.length > 10)) {
+                alert(i18nMessages.passwordLength);
+                $(this).find('input[name="password"]').focus();
+                return;
+            }
+
+            if (tutorName.length < 3 || tutorName.length > 10) {
+                alert(i18nMessages.nameLength);
+                $(this).find('input[name="name"]').focus();
+                return;
+            }
+
+            const userId = $(this).find('input[name="tutorId"]').val();
+            const formData = new FormData(this);
+            const tutorUpdate = $.ajax({
+                url: '/mypage/tutor',
+                type: 'POST',
+                data: formData,
+                contentType: false,
+                processData: false
+            });
+            const infoList = [];
+            $(this).find('input[type="checkbox"]:checked').each(function() {
+                const name = $(this).attr('name');
+                const codeGroup = name.split('-')[1];
+                infoList.push({
+                    userId: userId,
+                    codeGroup: codeGroup,
+                    codeDetail: $(this).val()
+                });
+            });
+            const searchInfoUpdate = $.ajax({
+                url: '/search/info',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ infoList: infoList })
+            });
+            Promise.all([tutorUpdate, searchInfoUpdate])
+                .then(results => {
+                    alert(i18nMessages.tutorSuccess);
+                    window.location.href = '/';
+                })
+                .catch(err => alert(i18nMessages.error + (err.responseJSON ? err.responseJSON.error : i18nMessages.unknownError)));
+        });
+    });
+</script>
+</body>
+</html>
+

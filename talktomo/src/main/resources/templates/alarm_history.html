@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>알람 기록 - Talktomo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <link rel="stylesheet" th:href="@{/css/common.css}">
+
+  <style>
+    body { background-color: #f3f4f6; }
+    .alarm-container {
+        max-width: 800px;
+        margin: 2rem auto;
+        background-color: #fff;
+        padding: 2.5rem;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    .alarm-container h1 {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: 2rem;
+        border-bottom: 1px solid #e5e7eb;
+        padding-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    .alarm-list { list-style: none; padding: 0; margin: 0; }
+    .alarm-item { display: flex; align-items: center; padding: 1.25rem 0.5rem; border-bottom: 1px solid #e5e7eb; transition: background-color 0.2s; }
+    .alarm-item:last-child { border-bottom: none; }
+    .alarm-item:hover { background-color: #f9fafb; }
+    .alarm-icon { font-size: 1.5rem; width: 50px; text-align: center; margin-right: 1.5rem; }
+    .alarm-item.INFO .alarm-icon { color: #3b82f6; }
+    .alarm-item.SUCCESS .alarm-icon { color: #10b981; }
+    .alarm-item.WARNING .alarm-icon { color: #f59e0b; }
+    .alarm-details { flex-grow: 1; }
+    .alarm-message { font-weight: 500; color: #374151; margin: 0; }
+    .alarm-time { font-size: 0.875rem; color: #6b7280; margin-top: 0.25rem; }
+    .no-alarms { text-align: center; color: #9ca3af; padding: 4rem 2rem; }
+  </style>
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: loggedInHeader}"></div>
+
+<div class="alarm-container">
+  <h1><i class="fas fa-bell"></i> 알람 기록</h1>
+
+  <div th:if="${#lists.isEmpty(alarms)}" class="no-alarms">
+    <p>표시할 알람이 없습니다.</p>
+  </div>
+
+  <ul th:unless="${#lists.isEmpty(alarms)}" class="alarm-list">
+    <li th:each="alarm : ${alarms}" th:classappend="${alarm.type}" class="alarm-item">
+      <div class="alarm-icon">
+        <i th:switch="${alarm.type}">
+          <span th:case="'SUCCESS'"><i class="fa-solid fa-check-circle"></i></span>
+          <span th:case="'WARNING'"><i class="fa-solid fa-triangle-exclamation"></i></span>
+          <span th:case="*"><i class="fa-solid fa-circle-info"></i></span>
+        </i>
+      </div>
+      <div class="alarm-details">
+        <a th:href="@{${alarm.url}}">
+          <p class="alarm-message" th:text="${alarm.message}"></p>
+          <p class="alarm-time" th:text="${#temporals.format(alarm.createdAt, 'yyyy-MM-dd HH:mm')}"></p>
+        </a>
+      </div>
+    </li>
+  </ul>
+</div>
+
+</body>
+</html>

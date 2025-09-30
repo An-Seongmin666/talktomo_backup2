@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>관리자 대시보드 - TutorJP</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/mainAdmin.css}">
+</head>
+<body th:fragment="admin_main">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="admin-layout">
+    <div class="sidebar">
+        <nav class="sidebar-nav">
+            <p class="nav-section-title">메인</p>
+            <ul>
+                <li id="tab-dashboard" class="active"><a href="javascript:void(0);"><i class="fas fa-tachometer-alt"></i>대시보드</a></li>
+                <li id="tab-stats"><a href="javascript:void(0);"><i class="fas fa-chart-line"></i>통계 분석</a></li>
+            </ul>
+            <p class="nav-section-title">관리</p>
+            <ul>
+                <li id="tab-tutor-apps"><a href="javascript:void(0);"><i class="fas fa-user-check"></i>튜터 신청</a></li>
+                <li id="tab-edit-requests"><a href="javascript:void(0);"><i class="fas fa-user-edit"></i>정보 수정</a></li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <a th:href="@{/logout}"><i class="fas fa-sign-out-alt"></i>로그아웃</a>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <main>
+            <div id="view-dashboard" class="view-content">
+                <h1 class="view-title">대시보드</h1>
+                <p id="dashboard-date-subtitle" class="view-subtitle"></p>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-blue"><i class="fas fa-users"></i></div>
+                        <div class="info"><p class="label">총 회원 수</p><p class="value" id="stat-total-users">0</p></div>
+                        <div class="stat-trend"><i class="fas"></i><span></span></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon icon-green"><i class="fas fa-user-tie"></i></div>
+                        <div class="info"><p class="label">활성 튜터 수</p><p class="value" id="stat-total-tutors">0</p></div>
+                        <div class="stat-trend"><i class="fas"></i><span></span></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon icon-pink"><i class="fas fa-calendar-check"></i></div>
+                        <div class="info"><p class="label">완료 수업 수</p><p class="value" id="stat-lessons-yesterday">0</p></div>
+                        <div class="stat-trend"><i class="fas"></i><span></span></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon icon-yellow"><i class="fas fa-user-plus"></i></div>
+                        <div class="info"><p class="label">신규 가입자 수</p><p class="value" id="stat-new-users-yesterday">0</p></div>
+                        <div class="stat-trend"><i class="fas"></i><span></span></div>
+                    </div>
+                </div>
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="card-header"><h2>최근 7일 가입자 추이</h2></div>
+                        <div class="card-body"><canvas id="joinChart"></canvas></div>
+                        <p id="dashboardJoinChartPeriod" class="chart-description"></p>
+                    </div>
+                    <div class="chart-card">
+                        <div class="card-header"><h2>수업 카테고리 비율</h2></div>
+                        <div class="card-body"><canvas id="categoryChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-tutor-apps" class="view-content view-hidden">
+                <h1 class="view-title">튜터 신청 관리</h1>
+                <div class="application-list-container">
+                    <div class="application-list-header">
+                        <h3><span th:text="${#lists.size(applications)}">0</span>개의 새로운 신청</h3>
+                        <div class="filter-options">
+                            <button class="btn btn-outline btn-sm"><i class="fas fa-sort-amount-down"></i> 최신순</button>
+                        </div>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(applications)}" class="empty-state-card">
+                        <div class="empty-state-icon"><i class="fas fa-inbox"></i></div>
+                        <h2>신규 신청 내역이 없습니다.</h2>
+                        <p>새로운 튜터 신청이 들어오면 여기에 표시됩니다.</p>
+                    </div>
+
+                    <div class="application-list" th:unless="${#lists.isEmpty(applications)}">
+                        <div class="application-card" th:each="app : ${applications}">
+                            <div class="app-card-profile">
+                                <div class="profile-avatar-placeholder"><i class="fas fa-user"></i></div>
+                            </div>
+                            <div class="app-card-details">
+                                <h3 class="applicant-name" th:text="${app.name}">신청자 이름</h3>
+                                <div class="applicant-meta">
+                                    <span th:text="${app.email}">applicant@email.com</span>
+                                    <span>&middot;</span>
+                                    <span>신청일: <b th:text="${#temporals.format(app.joinTime, 'yyyy-MM-dd')}">2025-09-23</b></span>
+                                </div>
+                                <div class="applicant-status">
+                                    <span class="status-badge status-apply"><i class="fas fa-hourglass-start"></i><span th:text="${app.approval}">apply_request</span></span>
+                                </div>
+                            </div>
+                            <div class="app-card-actions">
+                                <button class="btn btn-outline btn-sm btn-show-detail" th:data-userid="${app.userId}">상세 보기</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-edit-requests" class="view-content view-hidden">
+                <h1 class="view-title">정보 수정 신청 관리</h1>
+                <div class="application-list-container">
+                    <div class="application-list-header">
+                        <h3><span th:text="${#lists.size(editRequests)}">0</span>개의 수정 요청</h3>
+                        <div class="filter-options">
+                            <button class="btn btn-outline btn-sm"><i class="fas fa-sort-amount-down"></i> 최신순</button>
+                        </div>
+                    </div>
+                    <div th:if="${#lists.isEmpty(editRequests)}" class="empty-state-card">
+                        <div class="empty-state-icon"><i class="fas fa-inbox"></i></div>
+                        <h2>수정 요청 내역이 없습니다.</h2>
+                        <p>새로운 정보 수정 요청이 들어오면 여기에 표시됩니다.</p>
+                    </div>
+                    <div class="application-list" th:unless="${#lists.isEmpty(editRequests)}">
+                        <div class="application-card" th:each="req : ${editRequests}">
+                            <div class="app-card-profile">
+                                <div class="profile-avatar-placeholder" style="background-color: #e0e7ff; color: #4338ca;"><i class="fas fa-user-edit"></i></div>
+                            </div>
+                            <div class="app-card-details">
+                                <h3 class="applicant-name" th:text="${req.name}">신청자 이름</h3>
+                                <div class="applicant-meta">
+                                    <span th:text="${req.email}">applicant@email.com</span>
+                                    <span>&middot;</span>
+                                    <span>요청일: <b th:text="${#temporals.format(req.joinTime, 'yyyy-MM-dd')}">2025-09-23</b></span>
+                                </div>
+                                <div class="applicant-status">
+                                    <span class="status-badge status-edit"><i class="fas fa-edit"></i><span th:text="${req.approval}">edit_request</span></span>
+                                </div>
+                            </div>
+                            <div class="app-card-actions">
+                                <button class="btn btn-outline btn-sm btn-show-detail" th:data-userid="${req.userId}">상세 보기</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-stats" class="view-content view-hidden">
+                <h1 class="view-title">통계 분석</h1>
+                <div class="stats-filter-bar">
+                    <button id="btn-weekly" class="btn-filter active" data-period="weekly"><i class="fas fa-calendar-week"></i>최근 7일</button>
+                    <button id="btn-monthly" class="btn-filter" data-period="monthly"><i class="fas fa-calendar-alt"></i>최근 30일</button>
+                </div>
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="card-header"><h2 id="userJoinTrendTitle">가입자 추이</h2></div>
+                        <div class="card-body"><canvas id="statsUserJoinTrendChart"></canvas></div>
+                        <p id="statsUserJoinTrendDescription" class="chart-description"></p>
+                    </div>
+                    <div class="chart-card">
+                        <div class="card-header"><h2 id="lessonCountTrendTitle">수업 횟수 추이</h2></div>
+                        <div class="card-body"><canvas id="statsLessonCountTrendChart"></canvas></div>
+                        <p id="statsLessonCountTrendDescription" class="chart-description"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-tutor-detail" class="view-content view-hidden"></div>
+        </main>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function() {
+        /*<![CDATA[*/
+
+        const tabDashboard = document.getElementById('tab-dashboard');
+        const tabTutorApps = document.getElementById('tab-tutor-apps');
+        const tabEditRequests = document.getElementById('tab-edit-requests');
+        const tabStats = document.getElementById('tab-stats');
+        const viewDashboard = document.getElementById('view-dashboard');
+        const viewTutorApps = document.getElementById('view-tutor-apps');
+        const viewEditRequests = document.getElementById('view-edit-requests');
+        const viewStats = document.getElementById('view-stats');
+        const viewTutorDetail = document.getElementById('view-tutor-detail');
+
+        const applicationsData = /*[[${applications}]]*/ || [];
+        const editRequestsData = /*[[${editRequests}]]*/ || [];
+        const allRequestsData = applicationsData.concat(editRequestsData);
+        const currentAdminUser = /*[[${#authentication.principal.name}]]*/ 'adminUser';
+        let joinChart, categoryChart, statsUserJoinTrendChart, statsLessonCountTrendChart;
+
+        function setDashboardDate() {
+            const subtitleEl = document.getElementById('dashboard-date-subtitle');
+            if (!subtitleEl) return;
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const year = yesterday.getFullYear();
+            const month = String(yesterday.getMonth() + 1).padStart(2, '0');
+            const day = String(yesterday.getDate()).padStart(2, '0');
+            const formattedDate = `${year}.${month}.${day}`;
+            subtitleEl.textContent = `${formattedDate} 통계 자료`;
+        }
+
+        function switchView(activeTabLi, activeView) {
+            document.querySelectorAll('.sidebar-nav li').forEach(li => li.classList.remove('active'));
+            document.querySelectorAll('.view-content').forEach(view => view.classList.add('view-hidden'));
+            if (activeTabLi) activeTabLi.classList.add('active');
+            if (activeView) activeView.classList.remove('view-hidden');
+        }
+
+        function updateButtonStyles(activePeriod) {
+            document.querySelectorAll('#view-stats .btn-filter').forEach(button => {
+                button.classList.toggle('active', button.dataset.period === activePeriod);
+            });
+        }
+
+        function updateTrendElement(cardSelector, count, trend) {
+            const card = document.querySelector(cardSelector);
+            if (!card) return;
+            const valueEl = card.querySelector('.value');
+            const trendEl = card.querySelector('.stat-trend');
+            if (valueEl) valueEl.textContent = count;
+            if (!trendEl) return;
+            if (trend == null) {
+                trendEl.style.display = 'none';
+                return;
+            }
+            trendEl.style.display = 'flex';
+            const isPositive = trend >= 0;
+            const iconEl = trendEl.querySelector('i');
+            const spanEl = trendEl.querySelector('span');
+            if (iconEl) iconEl.className = isPositive ? 'fas fa-arrow-up' : 'fas fa-arrow-down';
+            if (spanEl) spanEl.textContent = `${Math.abs(trend).toFixed(1)}%`;
+            trendEl.classList.remove('trend-up', 'trend-down');
+            trendEl.classList.add(isPositive ? 'trend-up' : 'trend-down');
+        }
+
+        async function loadInitialDashboardData() {
+            try {
+                const response = await fetch(`/admin/api/statistics/dashboard`);
+                if (!response.ok) {
+                    console.error("서버 응답 오류:", response.status);
+                    return;
+                }
+                const stats = await response.json();
+
+                updateTrendElement('.stats-grid .stat-card:nth-child(1)', stats.totalUserCount, stats.userTrend);
+                updateTrendElement('.stats-grid .stat-card:nth-child(2)', stats.totalTutorCount, stats.tutorTrend);
+                updateTrendElement('.stats-grid .stat-card:nth-child(3)', stats.lessonsYesterdayCount, stats.lessonTrend);
+                updateTrendElement('.stats-grid .stat-card:nth-child(4)', stats.newUsersYesterdayCount, stats.newUserTrend);
+
+                if (stats.userJoinTrend) {
+                    const chartPeriodEl = document.getElementById('dashboardJoinChartPeriod');
+                    if(chartPeriodEl) chartPeriodEl.innerHTML = `<i class="far fa-calendar-alt" style="margin-right: 8px;"></i>${stats.userJoinTrend.periodDescription}`;
+                    const joinChartEl = document.getElementById('joinChart');
+                    if(joinChartEl) joinChart = createLineChart('joinChart', '가입자 수', stats.userJoinTrend);
+                }
+                if (stats.lessonCategoryRatio) {
+                     const categoryChartEl = document.getElementById('categoryChart');
+                     if(categoryChartEl) categoryChart = createDoughnutChart('categoryChart', '수업 비율', stats.lessonCategoryRatio);
+                }
+
+            } catch (error) {
+                console.error("대시보드 데이터를 불러오는 중 오류가 발생했습니다:", error);
+            }
+        }
+
+        async function loadStatistics(period) {
+            try {
+                const response = await fetch(`/admin/api/statistics/dashboard?period=${period}`);
+                if (!response.ok) return;
+                const stats = await response.json();
+                const periodText = period === 'weekly' ? '최근 7일' : '최근 30일';
+                if (stats.userJoinTrend) {
+                    document.getElementById('userJoinTrendTitle').textContent = `${periodText} 가입자 추이`;
+                    document.getElementById('statsUserJoinTrendDescription').innerHTML = `<i class="far fa-calendar-alt" style="margin-right: 8px;"></i>${stats.userJoinTrend.periodDescription}`;
+                    updateChart(statsUserJoinTrendChart, 'statsUserJoinTrendChart', '가입자 수', stats.userJoinTrend, (newChart) => { statsUserJoinTrendChart = newChart; });
+                }
+                if (stats.lessonCountTrend) {
+                    document.getElementById('lessonCountTrendTitle').textContent = `${periodText} 수업 횟수`;
+                    document.getElementById('statsLessonCountTrendDescription').innerHTML = `<i class="far fa-calendar-alt" style="margin-right: 8px;"></i>${stats.lessonCountTrend.periodDescription}`;
+                    updateChart(statsLessonCountTrendChart, 'statsLessonCountTrendChart', '수업 횟수', stats.lessonCountTrend, (newChart) => { statsLessonCountTrendChart = newChart; });
+                }
+            } catch (error) { console.error("통계 분석 데이터 로딩 오류:", error); }
+        }
+
+        if (tabDashboard) tabDashboard.addEventListener('click', () => switchView(tabDashboard, viewDashboard));
+        if (tabTutorApps) tabTutorApps.addEventListener('click', () => switchView(tabTutorApps, viewTutorApps));
+        if (tabEditRequests) tabEditRequests.addEventListener('click', () => switchView(tabEditRequests, viewEditRequests));
+        if (tabStats) tabStats.addEventListener('click', () => {
+            switchView(tabStats, viewStats);
+            loadStatistics('weekly');
+            updateButtonStyles('weekly');
+        });
+
+        document.body.addEventListener('click', function(e) {
+            const detailButton = e.target.closest('.btn-show-detail');
+            if (detailButton) {
+                const userId = detailButton.dataset.userid;
+                const app = allRequestsData.find(a => a.userId === userId);
+                if (!app) {
+                    alert('사용자 정보를 찾을 수 없습니다.'); return;
+                }
+                const isEditRequest = app.approval === 'edit_request';
+                const activeTabLi = isEditRequest ? tabEditRequests : tabTutorApps;
+                switchView(activeTabLi, viewTutorDetail);
+                viewTutorDetail.innerHTML = '<div class="card-body"><p>상세 정보를 불러오는 중...</p></div>';
+                (async () => {
+                    try {
+                        let detailHtml = '';
+                        if (isEditRequest) {
+                            const response = await fetch(`/admin/tutor-edits/${userId}/details`);
+                            if (!response.ok) throw new Error('데이터 로드 실패');
+                            const data = await response.json();
+                            detailHtml = createEditRequestDetailHtml(data);
+                        } else {
+                            detailHtml = createNewApplicationDetailHtml(app);
+                        }
+                        viewTutorDetail.innerHTML = detailHtml;
+                    } catch (error) {
+                        console.error('상세보기 처리 중 오류:', error);
+                        viewTutorDetail.innerHTML = `<div class="main-info-card"><div class="empty-state-card" style="padding: 2rem;"><div class="empty-state-icon" style="background-color: #fee2e2; color: #b91c1c;"><i class="fas fa-exclamation-triangle"></i></div><h2>상세 정보를 불러오는 데 실패했습니다.</h2><p>콘솔(F12)에서 오류를 확인해주세요.</p></div></div>`;
+                    }
+                })();
+            }
+        });
+
+        document.querySelectorAll('#view-stats .btn-filter').forEach(button => {
+            button.addEventListener('click', function() {
+                const period = this.dataset.period;
+                loadStatistics(period);
+                updateButtonStyles(period);
+            });
+        });
+
+        function updateChart(chartInstance, canvasId, label, data, setter) {
+            if (chartInstance) chartInstance.destroy();
+            const newChart = createLineChart(canvasId, label, data);
+            if (typeof setter === 'function') setter(newChart);
+        }
+
+        function createLineChart(canvasId, label, chartData) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas || !chartData || !chartData.labels || !chartData.data) return null;
+            const ctx = canvas.getContext('2d');
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.offsetHeight);
+            gradient.addColorStop(0, 'rgba(79, 70, 229, 0.2)');
+            gradient.addColorStop(1, 'rgba(79, 70, 229, 0)');
+            return new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [{
+                        label: label, data: chartData.data, borderColor: '#4f46e5',
+                        backgroundColor: gradient, fill: true, tension: 0.4,
+                        pointBackgroundColor: '#4f46e5', pointBorderColor: '#fff',
+                        pointRadius: 5, pointHoverRadius: 7, pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false, responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#e5e7eb', borderDash: [3, 3] }, ticks: { precision: 0 } },
+                        x: { grid: { display: false } }
+                    },
+                    interaction: { intersect: false, mode: 'index' }
+                }
+            });
+        }
+
+        function createDoughnutChart(canvasId, label, chartData) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas || !chartData || !chartData.labels || !chartData.data) return null;
+            const ctx = canvas.getContext('2d');
+            return new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [{
+                        label: label, data: chartData.data,
+                        backgroundColor: ['#4f46e5', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'],
+                        borderWidth: 0, hoverOffset: 8
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false, responsive: true, cutout: '80%',
+                    plugins: { legend: { position: 'right', labels: { padding: 15 } } }
+                }
+            });
+        }
+
+        function createComparisonRow(label, before, after) {
+            const beforeVal = (before === null || before === undefined) ? '(미지정)' : String(before).replace(/\n/g, '<br>');
+            const afterVal = (after === null || after === undefined) ? '(미지정)' : String(after).replace(/\n/g, '<br>');
+            const isChanged = beforeVal !== afterVal;
+
+            return `
+            <div class="info-row ${isChanged ? 'is-changed' : ''}">
+                <span class="info-label">${label}</span>
+                <div class="info-value-group comparison">
+                    <div class="value-box before">
+                        <span class="value-label">변경 전</span>
+                        <p>${beforeVal}</p>
+                    </div>
+                    <div class="value-box after">
+                        <span class="value-label">변경 후</span>
+                        <p>${afterVal}</p>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function createFileComparisonHtml(label, originalFile, requestedFile) {
+            let beforeHtml = `<div class="no-file-preview"><i class="fas fa-file-circle-xmark"></i><span>파일 없음</span></div>`;
+            if (originalFile) {
+                if (/\.(jpg|jpeg|png|gif)$/i.test(originalFile)) {
+                     beforeHtml = `<a href="${originalFile}" target="_blank"><img src="${originalFile}" alt="원본 이미지" class="file-thumbnail"></a>`;
+                } else {
+                     beforeHtml = `<a href="${originalFile}" class="file-download-link" target="_blank"><i class="fas fa-file-arrow-down"></i> <span>원본 파일 보기</span></a>`;
+                }
+            }
+
+            let afterHtml = `<div class="no-file-preview"><i class="fas fa-minus-circle"></i><span>변경 없음</span></div>`;
+            if (requestedFile) {
+                 if (/\.(jpg|jpeg|png|gif)$/i.test(requestedFile)) {
+                    afterHtml = `<a href="${requestedFile}" target="_blank"><img src="${requestedFile}" alt="새 이미지" class="file-thumbnail is-changed"></a>`;
+                } else {
+                    afterHtml = `<a href="${requestedFile}" class="file-download-link is-changed" target="_blank"><i class="fas fa-file-arrow-down"></i> <span style="font-weight: 600;">새 파일 보기</span></a>`;
+                }
+            }
+            const isChanged = !!requestedFile;
+
+            return `
+            <div class="info-row ${isChanged ? 'is-changed' : ''}">
+                <label class="info-label">${label}</label>
+                <div class="info-value-group comparison">
+                    <div class="value-box file-box before">
+                        <span class="value-label">변경 전</span>
+                        <div>${beforeHtml}</div>
+                    </div>
+                    <div class="value-box file-box after">
+                        <span class="value-label">변경 후</span>
+                        <div>${afterHtml}</div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function createEditRequestDetailHtml(data) {
+            const original = data.originalProfile;
+            const requested = data.requestedChanges;
+            if (!original || !requested) {
+                return '<div class="main-info-card"><p>요청 정보를 표시할 수 없습니다.</p></div>';
+            }
+            const passwordRowHtml = data.passwordChangeRequested ? createComparisonRow('비밀번호', '********', '(새 비밀번호로 변경 요청됨)') : '';
+
+            return `
+            <div class="detail-view-layout">
+                <div class="main-info-card">
+                    <div class="detail-header">
+                        <h1>${original.name} 님 정보 수정 요청</h1>
+                        <p>아이디: ${original.userId} / 요청 상태: <span class="status-badge status-edit">${original.approval}</span></p>
+                    </div>
+                    <div class="info-grid">
+                        ${createComparisonRow('이름', original.name, requested.name)}
+                        ${createComparisonRow('이메일', original.email, requested.email)}
+                        ${passwordRowHtml}
+                        ${createComparisonRow('강의 언어', original.language, requested.language)}
+                        ${createComparisonRow('타 언어 가능', original.languageAvailable ? '가능' : '불가능', requested.languageAvailable ? '가능' : '불가능')}
+                        ${createComparisonRow('수업료(30분)', new Intl.NumberFormat('ko-KR').format(original.budget), new Intl.NumberFormat('ko-KR').format(requested.budget))}
+                        ${createComparisonRow('자기소개', original.introduction, requested.introduction)}
+                        ${createFileComparisonHtml('프로필 사진', original.profileFileName, requested.profileFileName)}
+                        ${createFileComparisonHtml('자격 증명 파일', original.certificationFileName, requested.certificationFileName)}
+                    </div>
+                </div>
+                <div class="side-info-cards">
+                    <div class="detail-card actions-card">
+                        <h3>요청 처리</h3>
+                        <div class="action-meta-box">
+                            <p><strong>요청 접수일:</strong> ${new Date(original.joinTime).toLocaleDateString()}</p>
+                            <p><strong>처리자:</strong> ${currentAdminUser}</p>
+                        </div>
+                        <div class="actions-grid">
+                            <form action="/admin/tutor-applications/${original.userId}/approve" method="post" onsubmit="return confirm('이 요청을 승인하시겠습니까?');"><button type="submit" class="btn btn-green"><i class="fas fa-check"></i> 승인</button></form>
+                            <form action="/admin/tutor-edits/${original.userId}/reject" method="post" onsubmit="return confirm('이 정보 수정 요청을 거절하시겠습니까?');"><button type="submit" class="btn btn-red"><i class="fas fa-times"></i> 거절</button></form>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function createNewApplicationDetailHtml(app) {
+            const langAvailableHtml = app.languageAvailable
+                ? `<span class="badge-success">가능</span>`
+                : `<span class="badge-danger">불가능</span>`;
+
+            const profileImageHtml = app.profileFileName
+                ? `<a href="${app.profileFileName}" target="_blank"><img src="${app.profileFileName}" alt="프로필 사진" class="file-thumbnail"></a>`
+                : `<div class="no-file-preview"><i class="fas fa-image"></i><span>사진 없음</span></div>`;
+
+            const certFileHtml = app.certificationFileName
+                ? `<a href="${app.certificationFileName}" class="file-download-link" target="_blank"><i class="fas fa-file-arrow-down"></i> <span>증명서 보기</span></a>`
+                : `<div class="no-file-preview"><i class="fas fa-file-circle-xmark"></i><span>첨부파일 없음</span></div>`;
+
+            return `
+            <div class="detail-view-layout">
+                <div class="main-info-card">
+                    <div class="detail-header">
+                        <h1>${app.name} 님 신규 튜터 신청 정보</h1>
+                        <p>아이디: ${app.userId} / 신청 상태: <span class="status-badge status-apply">${app.approval}</span></p>
+                    </div>
+                    <div class="detail-info-grid">
+                        <div class="info-row"><span class="info-label"><i class="fas fa-user"></i> 이름</span><div class="info-value"><p>${app.name}</p></div></div>
+                        <div class="info-row"><span class="info-label"><i class="fas fa-envelope"></i> 이메일</span><div class="info-value"><p>${app.email}</p></div></div>
+                        <div class="info-row"><span class="info-label"><i class="fas fa-calendar-plus"></i> 가입일</span><div class="info-value"><p>${new Date(app.joinTime).toLocaleString('ko-KR')}</p></div></div>
+                        <div class="info-row"><span class="info-label"><i class="fas fa-language"></i> 강의 언어</span><div class="info-value"><p class="info-value-highlight">${app.language}</p></div></div>
+                        <div class="info-row"><span class="info-label"><i class="fas fa-globe"></i> 타 언어 가능</span><div class="info-value">${langAvailableHtml}</div></div>
+                        <div class="info-row"><span class="info-label"><i class="fas fa-won-sign"></i> 수업료(30분)</span><div class="info-value"><p>${new Intl.NumberFormat('ko-KR').format(app.budget)}</p></div></div>
+                        <div class="info-row full-width">
+                            <span class="info-label"><i class="fas fa-comment-alt"></i> 자기소개</span>
+                            <div class="info-value info-value-intro"><p>${app.introduction ? String(app.introduction).replace(/\n/g, '<br>') : '(미작성)'}</p></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="side-info-cards">
+                    <div class="detail-card">
+                        <h3>프로필 사진</h3>
+                        <div class="card-body-centered">
+                            ${profileImageHtml}
+                        </div>
+                    </div>
+                    <div class="detail-card">
+                        <h3>자격 증명 파일</h3>
+                        <div class="card-body-centered">
+                            ${certFileHtml}
+                        </div>
+                    </div>
+                    <div class="detail-card actions-card">
+                        <h3>요청 처리</h3>
+                        <div class="action-meta-box">
+                            <p><strong>요청 접수일:</strong> ${new Date(app.joinTime).toLocaleDateString()}</p>
+                            <p><strong>처리자:</strong> ${currentAdminUser}</p>
+                        </div>
+                        <div class="actions-grid">
+                            <form action="/admin/tutor-applications/${app.userId}/approve" method="post" onsubmit="return confirm('이 신청을 승인하시겠습니까?');">
+                                <button type="submit" class="btn btn-green"><i class="fas fa-check"></i> 승인</button>
+                            </form>
+                            <form action="/admin/tutor-applications/${app.userId}/reject" method="post" onsubmit="return confirm('정말로 이 신청을 거절하시겠습니까?');">
+                                <button type="submit" class="btn btn-red"><i class="fas fa-times"></i> 거절</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        setDashboardDate();
+        loadInitialDashboardData();
+
+        /*]]>*/
+    });
+</script>
+
+</body>
+</html>

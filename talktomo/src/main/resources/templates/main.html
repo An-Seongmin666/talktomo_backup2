@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Talktomo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <link sec:authorize="!isAuthenticated()" rel="stylesheet" th:href="@{/css/main.css}">
+  <link sec:authorize="hasAuthority('student')" rel="stylesheet" th:href="@{/css/mainStudent.css}">
+  <link sec:authorize="hasAuthority('tutor')" rel="stylesheet" th:href="@{/css/mainTutor.css}">
+  <link sec:authorize="hasAuthority('admin')" rel="stylesheet" th:href="@{/css/mainAdmin.css}">
+  <link rel="stylesheet" th:href="@{/css/common.css}">
+</head>
+<body>
+
+<div sec:authorize="!isAuthenticated()" id="welcome-loader">
+  <div id="particle-container"></div>
+  <div class="loader-center-light"></div>
+  <div class="loader-panel left"></div>
+  <div class="loader-panel right"></div>
+  <div class="loader-content">
+    <video class="loader-character" th:src="@{/images/talktomowelcome.mp4}" autoplay loop muted playsinline>
+      브라우저가 비디오 태그를 지원하지 않습니다.
+    </video>
+    <div class="loader-title">
+      <span>t</span><span>a</span><span>l</span><span>k</span><span>t</span><span>o</span><span>m</span><span>o</span>
+    </div>
+  </div>
+</div>
+<div sec:authorize="!isAuthenticated()" th:replace="~{fragments/header :: guestHeader}"></div>
+<div sec:authorize="isAuthenticated()" th:replace="~{fragments/header :: loggedInHeader}"></div>
+
+
+<main sec:authorize="!isAuthenticated()">
+  <section class="hero">
+    <div class="hero-shapes"></div>
+    <div class="container">
+      <div class="hero-text">
+        <h1 th:utext="#{MAIN.HERO.TITLE}">온라인으로<br>일본어를 배우세요</h1>
+        <p th:utext="#{MAIN.HERO.SUBTITLE}">네이티브 튜터와 1대1 온라인 레슨.<br>당신만의 페이스로, 언제 어디서든 학습할 수 있습니다.</p>
+        <div class="hero-actions">
+          <a th:href="@{/join}" class="btn btn-hero-main" th:text="#{MAIN.HERO.BTN.START}">무료 회원가입</a>
+        </div>
+      </div>
+      <div class="hero-image">
+        <div class="hero-image-wrapper">
+          <img th:src="@{/images/talktomomain3.gif}" alt="Online japanese lesson">
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="section bg-white">
+    <div class="container">
+      <h2 class="section-title" th:utext="#{MAIN.FEATURES.TITLE}">Talktomo의 특징</h2>
+      <p class="section-subtitle" th:utext="#{MAIN.FEATURES.SUBTITLE}">효율적인 학습을 서포트하는 충실한 기능</p>
+      <div class="features-grid">
+        <div class="feature-card"><i class="fas fa-user-tie"></i><h3 th:utext="#{MAIN.FEATURES.ITEM1.TITLE}">원어민 강사</h3><p th:utext="#{MAIN.FEATURES.ITEM1.DESC}">경험이 풍부한 일본인 강사가 제공하는 고품질 레슨</p></div>
+        <div class="feature-card"><i class="fas fa-calendar-alt"></i><h3 th:utext="#{MAIN.FEATURES.ITEM2.TITLE}">유연한 스케줄</h3><p th:utext="#{MAIN.FEATURES.ITEM2.DESC}">24시간 언제든 예약 가능. 당신의 생활 리듬에 맞춰 학습하세요.</p></div>
+        <div class="feature-card"><i class="fas fa-clipboard-check"></i><h3 th:utext="#{MAIN.FEATURES.ITEM3.TITLE}">맞춤형 학습</h3><p th:utext="#{MAIN.FEATURES.ITEM3.DESC}">레벨과 목적에 맞는 맞춤형 커리큘럼을 제공합니다.</p></div>
+      </div>
+    </div>
+  </section>
+  <section class="section gradient-bg">
+    <div class="container">
+      <h2 class="section-title" th:utext="#{MAIN.TUTORS.TITLE}">인기 강사</h2>
+
+      <div class="tutors-grid" th:if="${featuredTutors != null and !#lists.isEmpty(featuredTutors)}">
+
+        <div class="tutor-card" th:each="tutor : ${featuredTutors}">
+
+          <img th:src="${tutor.profileThumbFileName ?: 'https://placehold.co/400x300/fbcfe8/9d2449?text=Talktomo'}" alt="Tutor Profile Image">
+
+          <div class="tutor-card-content">
+            <div class="tutor-card-header">
+              <h3 th:text="${tutor.name}">튜터 이름</h3>
+              <div class="rating"><i class="fas fa-star"></i> <span th:text="${#numbers.formatDecimal(tutor.averageRating, 1, 1)}"></span></div>
+            </div>
+            <p class="tutor-card-desc" th:text="${tutor.introduction}">튜터 소개글입니다.</p>
+            <div class="tutor-card-footer">
+              <p class="price" th:data-budget-krw="${tutor.budget}">
+                <span th:text="|₩${#numbers.formatInteger(tutor.budget, 0, 'COMMA')}#{search.card.price.unit}|"></span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+</main>
+
+<div sec:authorize="isAuthenticated()">
+  <div sec:authorize="hasAuthority('student')" th:replace="~{fragments/mainStudent :: student_main}"></div>
+  <div sec:authorize="hasAuthority('tutor')" th:replace="~{fragments/mainTutor :: tutor_main}"></div>
+  <div sec:authorize="hasAuthority('admin')" th:replace="~{fragments/mainAdmin :: admin_main}"></div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script th:inline="javascript" sec:authorize="isAuthenticated()">
+  /*
+   * 알람, 토스트, 드롭다운등 중복 코드 삭제 (2025.09.25 정진영)
+   * - 요약: header.html에 이미 있는 스크립트이므로 중복 코드 삭제
+   */
+</script>
+<!--
+ 리뷰 작성 혹은 피드백 보내기 성공 시 띄우는 창 추가 (2025.09.25 정진영)
+ -->
+<script th:if="${successMessage != null}" th:inline="javascript">
+  /* successMessage가 있을 때만 이 스크립트가 실행됩니다. */
+  document.addEventListener('DOMContentLoaded', function() {
+      const successModal = document.getElementById('successModal');
+      const closeBtn = document.getElementById('closeSuccessModalBtn');
+
+      function closeModal() {
+          successModal.style.display = 'none';
+      }
+
+      // '확인' 버튼을 누르면 모달을 닫습니다.
+      closeBtn.addEventListener('click', closeModal);
+
+      // 모달 바깥의 어두운 배경을 클릭해도 모달이 닫힙니다.
+      successModal.addEventListener('click', function(event) {
+          if (event.target === successModal) {
+              closeModal();
+          }
+      });
+  });
+</script>
+
+<script th:inline="javascript" sec:authorize="!isAuthenticated()">
+  document.addEventListener('DOMContentLoaded', function() {
+
+      const loader = document.getElementById('welcome-loader');
+      const body = document.body;
+      const shapesContainer = document.querySelector('.hero-shapes');
+      const loaderContent = document.querySelector('.loader-content');
+
+      // --- 1. 환영 애니메이션 로더 로직 (세션 당 한 번만 실행) ---
+      // sessionStorage에 'welcomeAnimationShown' 항목이 있는지 확인합니다.
+      if (sessionStorage.getItem('welcomeAnimationShown')) {
+          // 이미 애니메이션을 본 경우, 로더를 즉시 숨깁니다.
+          if (loader) {
+              loader.style.display = 'none';
+          }
+      } else {
+          // 아직 애니메이션을 보지 않은 경우 (최초 방문)
+          if (loader) {
+              body.classList.add('loader-active');
+              // "애니메이션을 봤다"고 sessionStorage에 기록을 남깁니다.
+              sessionStorage.setItem('welcomeAnimationShown', 'true');
+
+              setTimeout(function() {
+                  createParticleBurst();
+                  loader.classList.add('hidden');
+                  body.classList.remove('loader-active');
+              }, 3800);
+          }
+      }
+
+      // --- 2. 떠다니는 도형 생성 로직 ---
+      if (shapesContainer) {
+          const numberOfShapes = 15;
+          for (let i = 0; i < numberOfShapes; i++) {
+              const shape = document.createElement('div');
+              shape.classList.add('shape');
+              const size = Math.random() * 120 + 20;
+              const position = Math.random() * 95;
+              const delay = Math.random() * 10;
+              const duration = Math.random() * 20 + 15;
+              shape.style.width = `${size}px`;
+              shape.style.height = `${size}px`;
+              shape.style.left = `${position}%`;
+              shape.style.animationDelay = `${delay}s`;
+              shape.style.animationDuration = `${duration}s`;
+              if (i % 5 === 0) {
+                  shape.style.backgroundColor = 'rgba(255, 255, 255, 0.25)';
+              }
+              shapesContainer.appendChild(shape);
+          }
+      }
+
+      // --- 3. 인터랙티브 패럴랙스 효과 ---
+      if (loaderContent) {
+          window.addEventListener('mousemove', function(e) {
+              const centerX = window.innerWidth / 2;
+              const centerY = window.innerHeight / 2;
+              const mouseX = e.clientX - centerX;
+              const mouseY = e.clientY - centerY;
+              const rotateX = -mouseY / 50;
+              const rotateY = mouseX / 50;
+              loaderContent.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+          });
+      }
+
+      // --- 4. 파티클 생성 함수 ---
+      function createParticleBurst() {
+          const container = document.getElementById('particle-container');
+          if (!container) return;
+          const particleCount = 40;
+          for (let i = 0; i < particleCount; i++) {
+              const particle = document.createElement('div');
+              particle.classList.add('particle');
+              const angle = Math.random() * 360;
+              const distance = Math.random() * 200 + 100;
+              const endX = Math.cos(angle * Math.PI / 180) * distance;
+              const endY = Math.sin(angle * Math.PI / 180) * distance;
+              particle.style.setProperty('--translate-end', `translate(${endX}px, ${endY}px)`);
+              particle.style.top = `calc(50% - 2px)`;
+              particle.style.left = `calc(50% - 2px)`;
+              particle.style.width = `${Math.random() * 4 + 2}px`;
+              particle.style.height = particle.style.width;
+              container.appendChild(particle);
+              setTimeout(() => particle.remove(), 1200);
+          }
+      }
+  });
+</script>
+
+
+<div th:if="${successMessage != null}" id="successModal" class="success-modal-backdrop">
+  <div class="success-modal-content">
+    <div class="icon">
+      <i class="fas fa-check-circle"></i>
+    </div>
+    <h2>성공!</h2>
+    <p th:text="${successMessage}">요청이 성공적으로 처리되었습니다.</p>
+    <button id="closeSuccessModalBtn" class="btn-confirm">확인</button>
+  </div>
+</div>
+</body>
+</html>
+

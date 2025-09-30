@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>쪽지함 - Talktomo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" th:href="@{/css/common.css}">
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Noto Sans KR', sans-serif; background-color: #f4f7fc; color: #333; margin: 0; }
+    .mail-layout { display: flex; background-color: #fff; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); min-height: 700px; overflow: hidden; }
+    .sidebar { width: 240px; background-color: #f8f9fa; border-right: 1px solid #e9ecef; display: flex; flex-direction: column; }
+    .compose-btn-wrapper { padding: 1.5rem; border-bottom: 1px solid #e9ecef; }
+    .compose-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; padding: 0.8rem 1.5rem; background-color: #ec4899; color: #fff; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; text-align: center; cursor: pointer; transition: background-color 0.2s; text-decoration: none; }
+    .compose-btn:hover { background-color: #d83785; }
+    .nav-menu { list-style: none; padding: 0; margin: 0; }
+    .nav-item a { display: flex; align-items: center; padding: 0.8rem 1.5rem; color: #495057; font-weight: 500; transition: all 0.2s; border-left: 4px solid transparent; text-decoration: none; }
+    .nav-item a:hover { background-color: #e9ecef; color: #000; }
+    .nav-item.active a { background-color: #fce7f3; color: #ec4899; font-weight: 700; border-left-color: #ec4899; }
+    .nav-item i { margin-right: 1rem; width: 20px; text-align: center; }
+    .main-content { flex: 1; padding: 2rem; display: flex; flex-direction: column; }
+    .content-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    .content-header h2 { font-size: 1.8rem; margin: 0; display: flex; align-items: center; gap: 0.75rem;}
+    .mail-table { width: 100%; border-collapse: collapse; }
+    .mail-table th, .mail-table td { padding: 1rem; text-align: left; border-bottom: 1px solid #e9ecef; }
+    .mail-table th { font-weight: 600; color: #6c757d; font-size: 0.9rem; text-transform: uppercase; }
+    .mail-table td { vertical-align: middle; }
+    .mail-table tr.clickable-row:hover { background-color: #f8f9fa; cursor: pointer; }
+    .unread td, .unread td a { font-weight: 700; color: #000 !important; }
+    .empty-box { text-align: center; padding: 4rem; color: #9ca3af; flex-grow: 1; display:flex; flex-direction:column; justify-content:center; align-items:center; }
+    .empty-box i { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-box p small { color: #adb5bd; font-size: 0.85rem; }
+    .view-header { padding-bottom: 1.5rem; border-bottom: 1px solid #e9ecef; }
+    .view-header h1 { font-size: 1.7rem; margin: 0; }
+    .view-meta { padding: 1.5rem 0; border-bottom: 1px solid #e9ecef; font-size: 0.9rem; color: #495057; }
+    .meta-grid { display: grid; grid-template-columns: 100px 1fr; gap: 0.5rem 1rem; }
+    .meta-grid strong { font-weight: 600; color: #343a40; }
+    .view-content { padding: 2rem 0; flex-grow: 1; line-height: 1.7; white-space: pre-wrap; font-size: 1rem; }
+    .view-actions { text-align: center; padding-top: 1.5rem; border-top: 1px solid #e9ecef; display: flex; justify-content: center; gap: 1rem; }
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.7rem 1.2rem;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition: all 0.2s ease-in-out;
+    }
+    .btn-primary { background-color: #ec4899; color: #fff; border-color: #ec4899; }
+    .btn-primary:hover { background-color: #d83785; border-color: #d83785; }
+    .btn-secondary { background-color: #f8f9fa; color: #343a40; border-color: #ced4da; }
+    .btn-secondary:hover { background-color: #e9ecef; border-color: #adb5bd; }
+    .compose-form { display: flex; flex-direction: column; height: 100%;}
+    .form-group { margin-bottom: 1.5rem; }
+    .form-group label { display: block; font-weight: 600; margin-bottom: 0.5rem; color: #495057; }
+    .form-group input, .form-group textarea { width: 100%; padding: 0.8rem; border: 1px solid #ced4da; border-radius: 6px; font-size: 1rem; font-family: inherit; box-sizing: border-box; }
+    .form-group input:focus, .form-group textarea:focus { border-color: #ec4899; box-shadow: 0 0 0 2px #fce7f3; outline: none; }
+    .form-group.content-group { flex-grow: 1; display: flex; flex-direction: column; }
+    .form-group.content-group textarea { flex-grow: 1; resize: vertical; }
+    .form-actions { text-align: right; padding-top: 1.5rem; border-top: 1px solid #e9ecef; display: flex; justify-content: flex-end; gap: 1rem; }
+    .th-checkbox { width: 40px; text-align: center; }
+    .td-checkbox { width: 40px; text-align: center; }
+  </style>
+</head>
+<body>
+<div sec:authorize="isAuthenticated()" th:replace="~{fragments/header :: loggedInHeader}"></div>
+
+<div class="container">
+  <div class="mail-layout">
+    <aside class="sidebar">
+      <div class="compose-btn-wrapper">
+        <a th:href="@{/mail/compose}" class="compose-btn"><i class="fas fa-pencil-alt"></i> 새 쪽지 쓰기</a>
+      </div>
+      <ul class="nav-menu">
+        <li class="nav-item" th:classappend="${activeTab == 'inbox' ? 'active' : ''}"><a th:href="@{/mail(tab='inbox')}"><i class="fas fa-inbox"></i> 받은 쪽지함</a></li>
+        <li class="nav-item" th:classappend="${activeTab == 'sent' ? 'active' : ''}"><a th:href="@{/mail(tab='sent')}"><i class="fas fa-paper-plane"></i> 보낸 쪽지함</a></li>
+        <li class="nav-item" th:classappend="${activeTab == 'admin' ? 'active' : ''}"><a th:href="@{/mail(tab='admin')}"><i class="fas fa-shield-alt"></i> 관리자 메시지</a></li>
+        <li class="nav-item" th:classappend="${activeTab == 'feedback' ? 'active' : ''}"><a th:href="@{/mail(tab='feedback')}"><i class="fas fa-comment-dots"></i> 수업 피드백</a></li>
+      </ul>
+    </aside>
+
+    <main class="main-content" th:switch="${activeView}">
+
+      <div th:case="'list'">
+        <form id="mailListForm" method="post" action="/mail/delete/batch" onsubmit="return confirmAction();">
+          <input type="hidden" name="currentTab" th:value="${activeTab}">
+          <div class="content-header">
+            <h2 th:text="${pageTitle}"></h2>
+            <button th:if="${!mailPage.isEmpty()}" type="submit" class="btn btn-secondary">
+              <i class="fas fa-trash-alt"></i> 선택 항목 삭제
+            </button>
+          </div>
+
+          <div th:if="${mailPage.isEmpty()}" class="empty-box">
+            <i class="fas fa-envelope-open-text"></i>
+            <p th:if="${activeTab != 'sent'}">표시할 쪽지가 없습니다.</p>
+            <div th:if="${activeTab == 'sent'}">
+              <p>보낸 일반 쪽지가 없습니다.</p>
+              <p><small>(현재 보낸 쪽지함에는 피드백 등 다른 종류의 쪽지는 표시되지 않을 수 있습니다.)</small></p>
+            </div>
+          </div>
+
+
+          <table th:unless="${mailPage.isEmpty()}" class="mail-table">
+            <thead>
+            <tr>
+              <th class="th-checkbox"><input type="checkbox" id="selectAllCheckbox"></th>
+              <th th:text="${activeTab == 'sent' ? '받는 사람' : '보낸 사람'}"></th>
+              <th>제목</th>
+              <th>시간</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="mail : ${mailPage.content}"
+                th:classappend="${(activeTab != 'sent' and mail.time_read == null) ? 'unread' : ''}">
+
+              <td class="td-checkbox">
+                <input type="checkbox" name="mailIds" th:value="${mail.mail_id}" class="mail-checkbox">
+              </td>
+
+              <td th:text="${activeTab == 'sent' ? mail.receiverName : mail.senderName}"></td>
+
+              <td>
+                <a th:href="@{/mail/view/{id}(id=${mail.mail_id}, tab=${activeTab})}"
+                   th:text="${mail.title}"
+                   style="text-decoration: none; color: inherit;">
+                </a>
+              </td>
+
+              <td th:text="${#temporals.format(mail.time_send, 'yy-MM-dd HH:mm')}"></td>
+            </tr>
+            </tbody>
+          </table>
+        </form>
+      </div>
+
+      <div th:case="'read'">
+        <header class="view-header">
+          <h1 th:text="${currentMail.title}"></h1>
+        </header>
+        <section class="view-meta">
+          <div class="meta-grid">
+            <strong>보낸 사람</strong> <span th:text="|${currentMail.senderName} (${currentMail.sender})|"></span>
+            <strong>받는 사람</strong> <span th:text="|${currentMail.receiverName} (${currentMail.receiver})|"></span>
+            <strong>보낸 시간</strong> <span th:text="${#temporals.format(currentMail.time_send, 'yyyy년 MM월 dd일 HH:mm')}"></span>
+          </div>
+        </section>
+        <section class="view-content" th:text="${currentMail.content}"></section>
+        <footer class="view-actions">
+          <a th:href="@{/mail(tab=${activeTab})}" class="btn btn-secondary"><i class="fas fa-list-ul"></i> 목록으로</a>
+          <a th:if="${currentMail.receiver == currentUserId}"
+             th:href="@{/mail/compose(to=${currentMail.sender})}" class="btn btn-primary"><i class="fas fa-reply"></i> 답장하기</a>
+          <form th:action="@{/mail/delete/{mailId}(mailId=${currentMail.mail_id}, from=${activeTab})}" method="post" style="display:inline;" onsubmit="return confirm('쪽지를 삭제하시겠습니까?');">
+            <button type="submit" class="btn btn-secondary"><i class="fas fa-trash-alt"></i> 삭제</button>
+          </form>
+        </footer>
+      </div>
+
+      <div th:case="'compose'">
+        <div class="content-header">
+          <h2><i class="fas fa-pencil-alt"></i> 새 쪽지 쓰기</h2>
+        </div>
+        <form class="compose-form" th:action="@{/mail/send}" th:object="${newMail}" method="post">
+          <div class="form-group">
+            <label for="receiver">받는 사람 ID</label>
+            <input type="text" id="receiver" th:field="*{receiver}" required>
+          </div>
+          <div class="form-group">
+            <label for="title">제목</label>
+            <input type="text" id="title" th:field="*{title}" required>
+          </div>
+          <div class="form-group content-group">
+            <label for="content">내용</label>
+            <textarea id="content" th:field="*{content}" required></textarea>
+          </div>
+          <div class="form-actions">
+            <a th:href="@{/mail}" class="btn btn-secondary">취소</a>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> 보내기</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+      const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+      const mailCheckboxes = document.querySelectorAll('.mail-checkbox');
+
+      if (selectAllCheckbox) {
+          selectAllCheckbox.addEventListener('change', function() {
+              mailCheckboxes.forEach(checkbox => {
+                  checkbox.checked = this.checked;
+              });
+          });
+      }
+
+      mailCheckboxes.forEach(checkbox => {
+          checkbox.addEventListener('click', function(event) {
+              event.stopPropagation();
+          });
+      });
+  });
+
+  function confirmAction() {
+      const selectedCount = document.querySelectorAll('input[name="mailIds"]:checked').length;
+      if (selectedCount === 0) {
+          alert('선택된 쪽지가 없습니다.');
+          return false;
+      }
+      return confirm(selectedCount + '개의 쪽지를 삭제하시겠습니까?');
+  }
+</script>
+
+</body>
+</html>

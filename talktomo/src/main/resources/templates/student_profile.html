@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${studentUser.name} + ' 학생 프로필'"></title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Noto Sans KR', sans-serif; background-color: #f3f4f6; }
+    .container { max-width: 800px; margin: 2rem auto; background-color: #fff; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .profile-header { display: flex; align-items: center; gap: 1.5rem; border-bottom: 1px solid #e5e7eb; padding-bottom: 1.5rem; }
+    .profile-image { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; }
+    .profile-info h1 { font-size: 1.8rem; font-weight: 700; }
+    .profile-info p { color: #6b7280; }
+    .rating-box { margin-top: 1.5rem; }
+    .rating-box h2 { font-size: 1.2rem; margin-bottom: 0.5rem; color: #374151; }
+    .rating { color: #f59e0b; font-size: 1.5rem; }
+    .rating .score { font-weight: 700; margin-left: 0.5rem; color: #111827; }
+  </style>
+</head>
+<body>
+<div th:replace="~{fragments/header :: loggedInHeader}"></div>
+
+<main class="container">
+  <div class="profile-header">
+    <img th:src="${'https://picsum.photos/seed/' + studentUser.userId + '/100/100'}" alt="Student Profile" class="profile-image">
+    <div class="profile-info">
+      <h1 th:text="${studentUser.name}"></h1>
+      <p>TalkTomo 학생</p>
+    </div>
+  </div>
+
+  <div class="rating-box">
+    <h2>튜터들이 평가한 평균 평점</h2>
+    <div class="rating">
+      <i class="fas fa-star"></i>
+      <span class="score" th:text="${#numbers.formatDecimal(averageRating, 1, 1)}"></span>
+    </div>
+    <p style="font-size: 0.875rem; color: #6b7280;">(이 평점은 튜터에게만 보입니다)</p>
+  </div>
+</main>
+</body>
+</html>
